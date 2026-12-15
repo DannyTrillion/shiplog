@@ -24,10 +24,11 @@ case "$NETWORK" in
   *) echo "network must be testnet or mainnet" >&2; exit 1 ;;
 esac
 
+GNOKEY="${GNOKEY:-$(command -v gnokey || echo "$HOME/gno-tools/bin/gnokey")}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 GAS_WANTED="${GAS_WANTED:-100000000}"
 
-ADDR="$(gnokey list | awk -v k="$KEY" '$2==k {for (i=1;i<=NF;i++) if ($i=="addr:") print $(i+1)}')"
+ADDR="$("$GNOKEY" list | awk -v k="$KEY" '$2==k {for (i=1;i<=NF;i++) if ($i=="addr:") print $(i+1)}')"
 if [[ -z "$ADDR" ]]; then
   echo "key '$KEY' not found in gnokey list" >&2
   exit 1
@@ -35,10 +36,11 @@ fi
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$ROOT/build/$NETWORK"
-rm -rf "$BUILD"
+rm -rf "${BUILD:?}"
 mkdir -p "$BUILD"
 cp -R "$ROOT/realm" "$BUILD/shiplog"
 cp -R "$ROOT/shipbot" "$BUILD/shipbot"
+rm -f "${BUILD:?}"/*/*_test.gno  # tests stay in the repo; no need to pay storage for them
 
 # Rewrite package paths and the repo link.
 for f in "$BUILD"/*/*.gno "$BUILD"/*/gnomod.toml; do
@@ -51,6 +53,10 @@ for f in "$BUILD"/*/*.gno "$BUILD"/*/gnomod.toml; do
   rm -f "$f.bak"
 done
 
+# Make sure the rewritten code still compiles before spending anything.
+GNO="${GNO:-$(command -v gno || echo "$HOME/gno-tools/bin/gno")}"
+(cd "$BUILD/shiplog" && GNOROOT="${GNOROOT:-$HOME/gno-tools/src}" "$GNO" lint . >/dev/null)
+echo "Build OK: $BUILD"
 echo "Network:  $NETWORK ($CHAIN_ID)"
 echo "Deployer: $KEY ($ADDR)"
 echo "Repo:     $REPO"
@@ -60,7 +66,7 @@ deploy() {
   local name="$1"
   local path="gno.land/r/$ADDR/$name"
   echo "==> Deploying $path"
-  gnokey maketx addpkg \
+  "$GNOKEY" maketx addpkg \
     -pkgpath "$path" \
     -pkgdir "$BUILD/$name" \
     -gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" \
