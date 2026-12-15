@@ -145,7 +145,7 @@ func TestRealmOwnedProject(cur realm, t *testing.T) {
 	})
 
 	out := Render("p/shipbot")
-	uassert.True(t, strings.Contains(out, "realm-verified"), "badge")
+	uassert.True(t, strings.Contains(out, "Realm-verified"), "badge")
 	uassert.True(t, strings.Contains(out, "/r/demo/shipbot"), "realm link")
 }
 
@@ -173,7 +173,7 @@ func TestCheerAndFollow(cur realm, t *testing.T) {
 
 	feedPage := Render("u/" + bob.String())
 	uassert.True(t, strings.Contains(feedPage, "Following (1)"), "following count")
-	uassert.True(t, strings.Contains(feedPage, "v1 — One"), "feed entry")
+	uassert.True(t, strings.Contains(feedPage, "One"), "feed entry")
 
 	Unfollow(cross(cur), "cheery")
 	Unfollow(cross(cur), "cheery") // no-op
@@ -213,7 +213,7 @@ func TestWeekStreak(t *testing.T) {
 
 func TestRenderPages(t *testing.T) {
 	home := Render("")
-	uassert.True(t, strings.Contains(home, "# 🚢 Shiplog"), "home title")
+	uassert.True(t, strings.Contains(home, "ON-CHAIN CHANGELOG") || strings.Contains(home, "Register your project"), "home hero")
 	uassert.True(t, strings.Contains(home, "data:image/svg+xml;base64,"), "heatmap")
 	uassert.True(t, strings.Contains(home, "Shipping streaks"), "leaderboard")
 	uassert.True(t, strings.Contains(home, "Latest releases"), "feed")
@@ -226,13 +226,13 @@ func TestRenderPages(t *testing.T) {
 
 	release := Render("p/tavern-app/1")
 	uassert.True(t, strings.Contains(release, "First release"), "release page")
-	uassert.True(t, strings.Contains(release, "Block height"), "release details")
+	uassert.True(t, strings.Contains(release, "| Block |"), "release details")
 
 	uassert.True(t, strings.Contains(Render("p/tavern-app/99"), "Release not found"))
 	uassert.True(t, strings.Contains(Render("p/nope-nope"), "Project not found"))
 	uassert.True(t, strings.Contains(Render("u/notanaddress"), "Invalid address"))
-	uassert.True(t, strings.Contains(Render("about"), "ship from code"))
-	uassert.True(t, strings.Contains(Render("what/is/this"), "Not found"))
+	uassert.True(t, strings.Contains(Render("about"), "Ship from code"))
+	uassert.True(t, strings.Contains(Render("what/is/this"), "Page not found"))
 }
 
 func TestRenderEscapesInput(cur realm, t *testing.T) {

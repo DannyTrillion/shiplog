@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	homeFeedSize    = 15
+	homeFeedSize    = 8
 	homeBoardSize   = 10
 	projectPageSize = 10
-	userFeedSize    = 20
+	userFeedSize    = 12
 	maxScan         = 500 // most projects scanned for the leaderboard
 )
 
@@ -34,10 +34,10 @@ func init(cur realm) {
 	router.HandleFunc("p/{slug}", renderProject)
 	router.HandleFunc("p/{slug}/{n}", renderRelease)
 	router.HandleFunc("u/{addr}", renderUser)
-	seedOwnProject(cur)
 	router.SetNotFoundHandler(func(res *mux.ResponseWriter, req *mux.Request) {
-		res.Write("# Not found\n\n[Back to Shiplog](" + basePath + ")\n")
+		res.Write(notFound("Page not found", "This page doesn't exist."))
 	})
+	seedOwnProject(cur)
 }
 
 // seedOwnProject makes Shiplog's first project Shiplog itself, owned by the
@@ -52,39 +52,44 @@ func Render(path string) string {
 	return router.Render(path)
 }
 
-// ---- Pages ----
+// ---- Home ----
 
 func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	now := time.Now()
 	var b strings.Builder
 
-	b.WriteString("# 🚢 Shiplog\n\n")
-	b.WriteString("**The public changelog for everything built on Gno.land.**\n\n")
-	b.WriteString("Post an update and it shows up here, on your project page and in your followers' feeds. ")
-	b.WriteString("Realms can post their own releases from code, marked 🤖 *realm-verified*.\n\n")
-	b.WriteString("[➕ Register a project](" + txlink.Call("Register") + ") · ")
-	b.WriteString("[🚀 Ship a release](" + txlink.Call("Ship") + ") · ")
-	b.WriteString("[📖 How it works](" + basePath + ":about)\n\n")
+	b.WriteString(renderHero([]stat{
+		{strconv.Itoa(projects.Size()), "projects"},
+		{strconv.Itoa(feed.Size()), "releases shipped"},
+		{strconv.Itoa(builders.Size()), "builders"},
+		{strconv.Itoa(totalCheers), "cheers"},
+	}) + "\n\n")
 
-	b.WriteString("> " + bold(plural(projects.Size(), "project")) + " · " +
-		bold(plural(feed.Size(), "release")) + " · " + bold(plural(totalCheers, "cheer")) + "\n\n")
+	b.WriteString("**The public changelog for everything built on Gno.land.** Post an update and it lands here, on your project page and in your followers' feeds. ")
+	b.WriteString("Realms can post their own releases from code, marked <gno-icon name=\"shield-check\" /> *realm-verified*.\n\n")
+	b.WriteString(button(txlink.Call("Register"), "Register your project", "") + " " +
+		button(txlink.Call("Ship"), "Ship a release", "outline") + " " +
+		button(basePath+":about", "How it works", "outline") + "\n\n")
 
-	b.WriteString(renderHeatmap(globalDay, now, "Releases per day across all projects") + "\n\n")
-
-	b.WriteString("## 🔥 Shipping streaks\n\n")
+	// Leaderboard.
+	b.WriteString("## <gno-icon name=\"flame\" /> Shipping streaks\n\n")
 	board := leaderboard()
 	if len(board) == 0 {
-		b.WriteString("*No projects yet. [Register the first one](" + txlink.Call("Register") + ").*\n\n")
+		b.WriteString("*No projects yet. Be the first.*\n\n")
 	} else {
-		b.WriteString("| | Project | Weekly streak | Releases | Followers | Last shipped |\n")
-		b.WriteString("|---|---|---|---|---|---|\n")
+		b.WriteString("| Rank | Project | Streak | Releases | Followers | Last shipped |\n")
+		b.WriteString("|:---:|---|---|:---:|:---:|---|\n")
 		for i, pi := range board {
 			last := "–"
 			if pi.Releases > 0 {
 				last = ago(pi.LastShipped, now)
 			}
-			b.WriteString("| " + strconv.Itoa(i+1) + " | " + projectLink(pi.Slug, pi.Name) + realmBadge(pi.RealmPath) +
-				" | " + streakText(pi.WeekStreak) +
+			streak := "–"
+			if pi.WeekStreak > 0 {
+				streak = "<gno-icon name=\"flame\" /> " + streakText(pi.WeekStreak)
+			}
+			b.WriteString("| " + rankText(i) + " | **" + projectLink(pi.Slug, pi.Name) + "**" + realmBadge(pi.RealmPath) +
+				" | " + streak +
 				" | " + strconv.Itoa(pi.Releases) +
 				" | " + strconv.Itoa(pi.Followers) +
 				" | " + last + " |\n")
@@ -92,73 +97,103 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString("\n")
 	}
 
-	b.WriteString("## 🆕 Latest releases\n\n")
+	// Activity.
+	b.WriteString("## <gno-icon name=\"chart-bar\" /> Activity\n\n")
+	b.WriteString("<gno-frame>\n\n")
+	b.WriteString(renderHeatmap(globalDay, now, "Releases per day across all projects") + "\n\n")
+	b.WriteString("Every square is a day. The more releases shipped that day, the brighter it glows.\n\n")
+	b.WriteString("</gno-frame>\n\n")
+
+	// Latest releases as cards, two per row.
+	b.WriteString("## <gno-icon name=\"rocket\" /> Latest releases\n\n")
 	if feed.Size() == 0 {
-		b.WriteString("*Nothing shipped yet.*\n")
+		b.WriteString("*Nothing shipped yet.*\n\n")
 	}
+	var cards []string
 	feed.ReverseIterateByOffset(0, homeFeedSize, func(_ string, v any) bool {
 		e := v.(feedEntry)
 		p := mustProject(e.slug)
-		b.WriteString(releaseLine(p, p.release(e.n), now))
+		cards = append(cards, releaseCard(p, p.release(e.n), now, cardOpts{showProject: true}))
 		return false
 	})
+	b.WriteString(grid(cards, 2))
+
+	// Register form.
+	b.WriteString("## <gno-icon name=\"plus-circle\" /> Start your shiplog\n\n")
+	b.WriteString("Give your project a home on Gno.land. Pick a short slug for its URL; you can change everything else later.\n\n")
+	b.WriteString("<gno-form exec=\"Register\">\n")
+	b.WriteString("<gno-input name=\"slug\" placeholder=\"my-project (a-z, 0-9 and -)\" description=\"Slug\" required=\"true\" />\n")
+	b.WriteString("<gno-input name=\"name\" placeholder=\"My Project\" description=\"Name\" required=\"true\" />\n")
+	b.WriteString("<gno-input name=\"tagline\" placeholder=\"What it does, in one line\" description=\"Tagline\" />\n")
+	b.WriteString("<gno-input name=\"link\" placeholder=\"https://github.com/you/project\" description=\"Link\" />\n")
+	b.WriteString("</gno-form>\n")
 
 	res.Write(b.String())
 }
 
+// ---- Project ----
+
 func renderProject(res *mux.ResponseWriter, req *mux.Request) {
 	p, ok := projects.Get(req.GetVar("slug")).(*Project)
 	if !ok {
-		res.Write("# Project not found\n\n[Back to Shiplog](" + basePath + ")\n")
+		res.Write(notFound("Project not found", "No project has this slug yet. It's free to register."))
 		return
 	}
 	now := time.Now()
 	var b strings.Builder
 
-	b.WriteString("[← Shiplog](" + basePath + ")\n\n")
+	b.WriteString("[← All projects](" + basePath + ")\n\n")
 	b.WriteString("# " + sanitize.InlineText(p.Name) + "\n\n")
 	if p.Tagline != "" {
 		b.WriteString("*" + sanitize.InlineText(p.Tagline) + "*\n\n")
 	}
 
 	// Badges.
+	streak := p.weekStreak(now)
 	var badges []string
-	if s := p.weekStreak(now); s > 0 {
-		badges = append(badges, "🔥 "+streakText(s)+" streak")
+	if streak > 0 {
+		badges = append(badges, "<gno-icon name=\"flame\" /> **"+streakText(streak)+" streak**")
 	}
 	if n := p.releases.Size(); n > 0 && now.Sub(p.release(n).At) < 30*24*time.Hour {
-		badges = append(badges, "🚢 shipped this month")
+		badges = append(badges, "<gno-icon name=\"rocket\" /> **Shipped this month**")
 	}
 	if p.RealmPath != "" {
-		badges = append(badges, "🤖 realm-verified")
+		badges = append(badges, "<gno-icon name=\"shield-check\" /> **Realm-verified**")
 	}
 	if len(badges) > 0 {
-		b.WriteString("**" + strings.Join(badges, " · ") + "**\n\n")
+		b.WriteString(strings.Join(badges, " &nbsp;·&nbsp; ") + "\n\n")
 	}
 
-	// Facts.
-	b.WriteString("- **Owner:** " + ownerText(p) + "\n")
+	b.WriteString(renderStats([]stat{
+		{strconv.Itoa(p.releases.Size()), "releases"},
+		{strconv.Itoa(p.followers), "followers"},
+		{strconv.Itoa(p.cheers), "cheers"},
+		{strconv.Itoa(streak) + "w", "weekly streak"},
+	}) + "\n\n")
+
+	actions := button(txlink.Call("Follow", "slug", p.Slug), "Follow", "") + " " +
+		button(txlink.Call("Unfollow", "slug", p.Slug), "Unfollow", "outline")
 	if link := sanitize.URL(p.Link); link != "" {
-		b.WriteString("- **Link:** [" + sanitize.InlineText(p.Link) + "](" + link + ")\n")
+		actions += " " + button(link, "Visit project", "outline")
 	}
+	b.WriteString(actions + "\n\n")
+
+	// Details and activity side by side.
+	b.WriteString("<gno-columns>\n<gno-frame>\n\n")
+	b.WriteString("<gno-icon name=\"user\" /> **Owner** &nbsp;" + ownerText(p) + "\n\n")
 	if p.maintainers.Size() > 0 {
 		var ms []string
 		p.maintainers.Iterate("", "", func(k string, _ any) bool {
 			ms = append(ms, userLink(address(k)))
 			return false
 		})
-		b.WriteString("- **Maintainers:** " + strings.Join(ms, ", ") + "\n")
+		b.WriteString("<gno-icon name=\"users\" /> **Maintainers** &nbsp;" + strings.Join(ms, ", ") + "\n\n")
 	}
-	b.WriteString("- **Releases:** " + strconv.Itoa(p.releases.Size()) +
-		" · **Followers:** " + strconv.Itoa(p.followers) +
-		" · **Cheers:** " + strconv.Itoa(p.cheers) + "\n")
-	b.WriteString("- **Since:** " + p.Created.UTC().Format("2006-01-02") + "\n\n")
-
-	b.WriteString("[⭐ Follow](" + txlink.Call("Follow", "slug", p.Slug) + ") · ")
-	b.WriteString("[Unfollow](" + txlink.Call("Unfollow", "slug", p.Slug) + ") · ")
-	b.WriteString("[🚀 Ship a release](" + txlink.Call("Ship", "slug", p.Slug) + ") *(owner or maintainers)*\n\n")
-
+	b.WriteString("<gno-icon name=\"calendar\" /> **Since** &nbsp;" + p.Created.UTC().Format("Jan 2, 2006") + "\n\n")
+	b.WriteString("<gno-icon name=\"tag\" /> **Latest** &nbsp;" + latestText(p) + "\n\n")
+	b.WriteString("</gno-frame>\n<gno-columns-sep>\n<gno-frame>\n\n")
 	b.WriteString(renderHeatmap(p.days, now, "Releases per day for "+p.Slug) + "\n\n")
+	b.WriteString("</gno-frame>\n</gno-columns>\n\n")
 
 	// Releases, newest first, paginated.
 	total := p.releases.Size()
@@ -174,84 +209,111 @@ func renderProject(res *mux.ResponseWriter, req *mux.Request) {
 		page = pages
 	}
 
-	b.WriteString("## Releases\n\n")
+	b.WriteString("## <gno-icon name=\"tag-milestone\" /> Releases\n\n")
 	if total == 0 {
-		b.WriteString("*Nothing shipped yet.*\n")
+		b.WriteString("*Nothing shipped yet.*\n\n")
 	}
 	p.releases.ReverseIterateByOffset((page-1)*projectPageSize, projectPageSize, func(_ string, v any) bool {
-		b.WriteString(releaseBlock(p, v.(*Release), now, true))
+		b.WriteString(releaseCard(p, v.(*Release), now, cardOpts{notes: true, heading: true}))
 		return false
 	})
 	if pages > 1 {
 		var nav []string
 		if page > 1 {
-			nav = append(nav, "[← Newer]("+basePath+":p/"+p.Slug+"?page="+strconv.Itoa(page-1)+")")
+			nav = append(nav, button(basePath+":p/"+p.Slug+"?page="+strconv.Itoa(page-1), "Newer", "outline"))
 		}
 		nav = append(nav, "Page "+strconv.Itoa(page)+" of "+strconv.Itoa(pages))
 		if page < pages {
-			nav = append(nav, "[Older →]("+basePath+":p/"+p.Slug+"?page="+strconv.Itoa(page+1)+")")
+			nav = append(nav, button(basePath+":p/"+p.Slug+"?page="+strconv.Itoa(page+1), "Older", "outline"))
 		}
-		b.WriteString(strings.Join(nav, " · ") + "\n")
+		b.WriteString(strings.Join(nav, " ") + "\n\n")
 	}
+
+	// Ship form.
+	b.WriteString("## <gno-icon name=\"send\" /> Ship a release\n\n")
+	b.WriteString("For the owner and maintainers of this project. Notes support markdown: lists, **bold**, `code` and links.\n\n")
+	b.WriteString("<gno-form exec=\"Ship\">\n")
+	b.WriteString("<gno-input name=\"slug\" value=\"" + p.Slug + "\" readonly=\"true\" description=\"Project\" />\n")
+	b.WriteString("<gno-input name=\"version\" placeholder=\"v1.2.0\" description=\"Version\" required=\"true\" />\n")
+	b.WriteString("<gno-input name=\"title\" placeholder=\"What's new, in one line\" description=\"Title\" required=\"true\" />\n")
+	b.WriteString("<gno-textarea name=\"notes\" placeholder=\"- Added ... / - Fixed ...\" rows=\"6\" />\n")
+	b.WriteString("</gno-form>\n")
 
 	res.Write(b.String())
 }
 
+// ---- Release ----
+
 func renderRelease(res *mux.ResponseWriter, req *mux.Request) {
 	p, ok := projects.Get(req.GetVar("slug")).(*Project)
 	if !ok {
-		res.Write("# Project not found\n\n[Back to Shiplog](" + basePath + ")\n")
+		res.Write(notFound("Project not found", "No project has this slug yet."))
 		return
 	}
 	n, err := strconv.Atoi(req.GetVar("n"))
 	r := p.release(n)
 	if err != nil || r == nil {
-		res.Write("# Release not found\n\n[Back to " + sanitize.InlineText(p.Name) + "](" + basePath + ":p/" + p.Slug + ")\n")
-		return
-	}
-	var b strings.Builder
-	b.WriteString("[← " + sanitize.InlineText(p.Name) + "](" + basePath + ":p/" + p.Slug + ")\n\n")
-	b.WriteString(releaseBlock(p, r, time.Now(), false))
-	b.WriteString("Block height " + strconv.FormatInt(r.Height, 10) + " · release #" + strconv.Itoa(r.N) + " of " + p.Slug + "\n")
-	res.Write(b.String())
-}
-
-func renderUser(res *mux.ResponseWriter, req *mux.Request) {
-	addr := address(req.GetVar("addr"))
-	if !addr.IsValid() {
-		res.Write("# Invalid address\n\n[Back to Shiplog](" + basePath + ")\n")
+		res.Write(notFound("Release not found", "[Back to "+sanitize.InlineText(p.Name)+"]("+basePath+":p/"+p.Slug+")"))
 		return
 	}
 	now := time.Now()
 	var b strings.Builder
-	b.WriteString("[← Shiplog](" + basePath + ")\n\n")
-	b.WriteString("# Builder " + shortAddr(addr) + "\n\n")
-	b.WriteString("`" + addr.String() + "`\n\n")
+	b.WriteString("[← " + sanitize.InlineText(p.Name) + "](" + basePath + ":p/" + p.Slug + ")\n\n")
+	b.WriteString("# " + sanitize.InlineText(r.Title) + "\n\n")
+	b.WriteString(sanitize.InlineCode(r.Version) + " &nbsp;·&nbsp; " + projectLink(p.Slug, p.Name) + realmBadge(r.RealmPath) + "\n\n")
+	b.WriteString(releaseCard(p, r, now, cardOpts{notes: true}))
+	b.WriteString("| | |\n|---|---|\n")
+	b.WriteString("| Shipped | " + r.At.UTC().Format("2006-01-02 15:04 UTC") + " |\n")
+	b.WriteString("| Block | " + strconv.FormatInt(r.Height, 10) + " |\n")
+	b.WriteString("| Release | #" + strconv.Itoa(r.N) + " of " + strconv.Itoa(p.releases.Size()) + " |\n")
+	b.WriteString("| Posted by | " + authorText(r) + " |\n\n")
+	res.Write(b.String())
+}
 
-	// Projects owned.
-	b.WriteString("## Projects\n\n")
+// ---- Builder ----
+
+func renderUser(res *mux.ResponseWriter, req *mux.Request) {
+	addr := address(req.GetVar("addr"))
+	if !addr.IsValid() {
+		res.Write(notFound("Invalid address", "This isn't a valid Gno.land address."))
+		return
+	}
+	now := time.Now()
 	prefix := addr.String() + "/"
-	owned := 0
+
+	var owned, followed []*Project
 	byOwner.Iterate(prefix, prefix+"~", func(k string, _ any) bool {
-		p := mustProject(strings.TrimPrefix(k, prefix))
-		b.WriteString("- " + projectLink(p.Slug, p.Name) + realmBadge(p.RealmPath) +
-			" · " + plural(p.releases.Size(), "release") + "\n")
-		owned++
+		owned = append(owned, mustProject(strings.TrimPrefix(k, prefix)))
 		return false
 	})
-	if owned == 0 {
-		b.WriteString("*No projects yet.*\n")
-	}
-
-	// Feed of followed projects.
-	var followed []*Project
 	follows.Iterate(prefix, prefix+"~", func(k string, _ any) bool {
 		followed = append(followed, mustProject(strings.TrimPrefix(k, prefix)))
 		return false
 	})
-	b.WriteString("\n## Following (" + strconv.Itoa(len(followed)) + ")\n\n")
+
+	var b strings.Builder
+	b.WriteString("[← Shiplog](" + basePath + ")\n\n")
+	b.WriteString("# Builder " + shortAddr(addr) + "\n\n")
+	b.WriteString("`" + addr.String() + "`\n\n")
+	b.WriteString(renderStats([]stat{
+		{strconv.Itoa(len(owned)), "projects"},
+		{strconv.Itoa(ShippedBy(addr)), "releases shipped"},
+		{strconv.Itoa(len(followed)), "following"},
+	}) + "\n\n")
+
+	b.WriteString("## <gno-icon name=\"boxes\" /> Projects\n\n")
+	if len(owned) == 0 {
+		b.WriteString("*No projects yet.* " + button(basePath, "Start a shiplog", "outline") + "\n\n")
+	}
+	var cards []string
+	for _, p := range owned {
+		cards = append(cards, projectCard(p, now))
+	}
+	b.WriteString(grid(cards, 2))
+
+	b.WriteString("## <gno-icon name=\"star\" /> Following (" + strconv.Itoa(len(followed)) + ")\n\n")
 	if len(followed) == 0 {
-		b.WriteString("*Not following anything yet. Open a project and click ⭐ Follow.*\n")
+		b.WriteString("*Not following anything yet. Open a project and press **Follow** to see its releases here.*\n")
 		res.Write(b.String())
 		return
 	}
@@ -277,26 +339,34 @@ func renderUser(res *mux.ResponseWriter, req *mux.Request) {
 	if len(items) == 0 {
 		b.WriteString("*The projects you follow haven't shipped yet.*\n")
 	}
+	cards = cards[:0]
 	for _, it := range items {
-		b.WriteString(releaseLine(it.p, it.r, now))
+		cards = append(cards, releaseCard(it.p, it.r, now, cardOpts{showProject: true}))
 	}
+	b.WriteString(grid(cards, 2))
 	res.Write(b.String())
 }
+
+// ---- About ----
 
 func renderAbout(res *mux.ResponseWriter, req *mux.Request) {
 	var b strings.Builder
 	b.WriteString("[← Shiplog](" + basePath + ")\n\n")
 	b.WriteString("# How Shiplog works\n\n")
 	b.WriteString("Shiplog is a changelog that lives on-chain. Every release is a transaction, so its time, author and contents are public and permanent.\n\n")
-	b.WriteString("## For builders\n\n")
-	b.WriteString("1. [Register](" + txlink.Call("Register") + ") a project: a short slug (`my-app`), a name, a one-line tagline and a link.\n")
-	b.WriteString("2. [Ship](" + txlink.Call("Ship") + ") a release whenever you push an update: a version, a title and notes. Markdown works in notes.\n")
-	b.WriteString("3. Share your project page. People can ⭐ follow it and 👏 cheer releases.\n")
-	b.WriteString("4. Ship at least once a week to keep your 🔥 streak alive.\n\n")
-	b.WriteString("Add teammates (or your realm) with [AddMaintainer](" + txlink.Call("AddMaintainer") + ").\n\n")
-	b.WriteString("## For realms: ship from code\n\n")
-	b.WriteString("Import Shiplog and call it from your realm. Projects registered by a realm belong to that realm, ")
-	b.WriteString("so only its code can post to them, and every post is marked 🤖 realm-verified.\n\n")
+
+	b.WriteString("<gno-columns>\n")
+	b.WriteString("<gno-frame>\n\n**<gno-icon name=\"plus-circle\" /> 1. Register**\n\nGive your project a slug, a name, a tagline and a link.\n\n</gno-frame>\n<gno-columns-sep>\n")
+	b.WriteString("<gno-frame>\n\n**<gno-icon name=\"send\" /> 2. Ship**\n\nPost a release each time you push an update: version, title and markdown notes.\n\n</gno-frame>\n<gno-columns-sep>\n")
+	b.WriteString("<gno-frame>\n\n**<gno-icon name=\"star\" /> 3. Grow**\n\nPeople follow your project and cheer releases. Ship weekly to keep your streak.\n\n</gno-frame>\n")
+	b.WriteString("</gno-columns>\n\n")
+	b.WriteString(button(txlink.Call("Register"), "Register a project", "") + " " +
+		button(txlink.Call("Ship"), "Ship a release", "outline") + " " +
+		button(txlink.Call("AddMaintainer"), "Add a maintainer", "outline") + "\n\n")
+
+	b.WriteString("## <gno-icon name=\"shield-check\" /> Ship from code\n\n")
+	b.WriteString("Realms can use Shiplog directly. A project registered by a realm belongs to that realm: only its code can post to it, ")
+	b.WriteString("and every post is marked realm-verified. One line in `init()` and every deployment announces itself.\n\n")
 	b.WriteString("```go\n")
 	b.WriteString("import \"gno.land" + basePath + "\"\n\n")
 	b.WriteString("func init(cur realm) {\n")
@@ -304,179 +374,14 @@ func renderAbout(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("\tshiplog.Ship(cross(cur), \"my-app\", \"v1.0.0\", \"Deployed\", \"First version is live.\")\n")
 	b.WriteString("}\n")
 	b.WriteString("```\n\n")
-	b.WriteString("Other realms can read Shiplog too: `GetProject`, `LatestRelease`, `IsFollowing` and `HasCheered` return plain copies.\n\n")
-	b.WriteString("## Your page\n\n")
-	b.WriteString("Your projects and a feed of everything you follow are at `" + basePath + ":u/<your address>`.\n")
+	b.WriteString("Other realms can read Shiplog too: `GetProject`, `LatestRelease`, `ShippedBy`, `IsFollowing` and `HasCheered` return plain copies.\n\n")
+
+	b.WriteString("## <gno-icon name=\"flame\" /> Streaks\n\n")
+	b.WriteString("Your streak counts the weeks in a row (Monday to Sunday) with at least one release. ")
+	b.WriteString("It survives until a full week passes with nothing shipped, so shipping on Monday after a quiet week still counts.\n\n")
+
+	b.WriteString("## <gno-icon name=\"user\" /> Your page\n\n")
+	b.WriteString("Your projects and a feed of everything you follow live at `gno.land" + basePath + ":u/<your address>`.\n\n")
+	b.WriteString(button(repoURL, "Source code on GitHub", "outline") + "\n")
 	res.Write(b.String())
-}
-
-// ---- Fragments ----
-
-// releaseLine is a one-line summary for feeds.
-func releaseLine(p *Project, r *Release, now time.Time) string {
-	return "- **" + projectLink(p.Slug, p.Name) + "** " +
-		"[" + sanitize.InlineText(r.Version) + " — " + sanitize.InlineText(r.Title) + "](" + releaseURL(p.Slug, r.N) + ")" +
-		authorBadge(r) + " · " + ago(r.At, now) + cheerCount(r.Cheers) + "\n"
-}
-
-// releaseBlock is a full release with notes.
-func releaseBlock(p *Project, r *Release, now time.Time, linkTitle bool) string {
-	var b strings.Builder
-	title := sanitize.InlineText(r.Version) + " — " + sanitize.InlineText(r.Title)
-	if linkTitle {
-		title = "[" + title + "](" + releaseURL(p.Slug, r.N) + ")"
-	}
-	b.WriteString("### " + title + "\n\n")
-	b.WriteString(r.At.UTC().Format("2006-01-02 15:04 UTC") + " (" + ago(r.At, now) + ") · by " + authorText(r))
-	b.WriteString(" · 👏 " + strconv.Itoa(r.Cheers) +
-		" · [Cheer](" + txlink.Call("Cheer", "slug", p.Slug, "n", strconv.Itoa(r.N)) + ")\n\n")
-	if r.Notes != "" {
-		// Escape "<" too, so raw HTML stays text even on a gnoweb that renders it.
-		b.WriteString(sanitize.BlockquoteRich(strings.ReplaceAll(r.Notes, "<", "\\<")) + "\n\n")
-	}
-	return b.String()
-}
-
-func projectLink(slug, name string) string {
-	return "[" + sanitize.InlineText(name) + "](" + basePath + ":p/" + slug + ")"
-}
-
-func releaseURL(slug string, n int) string {
-	return basePath + ":p/" + slug + "/" + strconv.Itoa(n)
-}
-
-func userLink(addr address) string {
-	return "[" + shortAddr(addr) + "](" + basePath + ":u/" + addr.String() + ")"
-}
-
-func shortAddr(addr address) string {
-	s := addr.String()
-	if len(s) <= 14 {
-		return s
-	}
-	return s[:8] + "…" + s[len(s)-4:]
-}
-
-func realmLink(path string) string {
-	return "[" + strings.TrimPrefix(path, "gno.land") + "](" + strings.TrimPrefix(path, "gno.land") + ")"
-}
-
-func ownerText(p *Project) string {
-	if p.RealmPath != "" {
-		return "🤖 realm " + realmLink(p.RealmPath)
-	}
-	return userLink(p.Owner)
-}
-
-func authorText(r *Release) string {
-	if r.RealmPath != "" {
-		return "🤖 " + realmLink(r.RealmPath)
-	}
-	return userLink(r.Author)
-}
-
-func authorBadge(r *Release) string {
-	if r.RealmPath != "" {
-		return " 🤖"
-	}
-	return ""
-}
-
-func realmBadge(path string) string {
-	if path != "" {
-		return " 🤖"
-	}
-	return ""
-}
-
-func cheerCount(n int) string {
-	if n == 0 {
-		return ""
-	}
-	return " · 👏 " + strconv.Itoa(n)
-}
-
-func streakText(weeks int) string {
-	return plural(weeks, "week")
-}
-
-// plural writes "1 release", "2 releases".
-func plural(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
-	}
-	return strconv.Itoa(n) + " " + noun + "s"
-}
-
-// bold makes "3 projects" into "**3** projects".
-func bold(s string) string {
-	i := strings.Index(s, " ")
-	return "**" + s[:i] + "**" + s[i:]
-}
-
-func ago(t, now time.Time) string {
-	d := now.Sub(t)
-	switch {
-	case d < time.Minute:
-		return "just now"
-	case d < time.Hour:
-		return strconv.Itoa(int(d/time.Minute)) + "m ago"
-	case d < 24*time.Hour:
-		return strconv.Itoa(int(d/time.Hour)) + "h ago"
-	case d < 60*24*time.Hour:
-		return strconv.Itoa(int(d/(24*time.Hour))) + "d ago"
-	default:
-		return t.UTC().Format("2006-01-02")
-	}
-}
-
-// leaderboard ranks projects by weekly streak, then releases, then followers.
-func leaderboard() []ProjectInfo {
-	var all byStreak
-	projects.IterateByOffset(0, maxScan, func(_ string, v any) bool {
-		all = append(all, v.(*Project).info())
-		return false
-	})
-	sort.Sort(all)
-	if len(all) > homeBoardSize {
-		all = all[:homeBoardSize]
-	}
-	return []ProjectInfo(all)
-}
-
-// byStreak sorts the leaderboard: weekly streak, then releases, then followers.
-type byStreak []ProjectInfo
-
-func (s byStreak) Len() int      { return len(s) }
-func (s byStreak) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s byStreak) Less(i, j int) bool {
-	a, b := s[i], s[j]
-	if a.WeekStreak != b.WeekStreak {
-		return a.WeekStreak > b.WeekStreak
-	}
-	if a.Releases != b.Releases {
-		return a.Releases > b.Releases
-	}
-	if a.Followers != b.Followers {
-		return a.Followers > b.Followers
-	}
-	return a.Slug < b.Slug
-}
-
-// feedItem is a release with its project, for merging feeds.
-type feedItem struct {
-	p *Project
-	r *Release
-}
-
-// byNewest sorts feed items, newest first.
-type byNewest []feedItem
-
-func (s byNewest) Len() int      { return len(s) }
-func (s byNewest) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s byNewest) Less(i, j int) bool {
-	if s[i].r.Height != s[j].r.Height {
-		return s[i].r.Height > s[j].r.Height
-	}
-	return s[i].r.At.After(s[j].r.At)
 }

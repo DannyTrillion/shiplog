@@ -83,6 +83,7 @@ var (
 	cheered   = avl.NewTree() // "slug/n/address" -> true
 	feed      = avl.NewTree() // seqid -> feedEntry (all releases, oldest first)
 	globalDay = avl.NewTree() // padded unix day -> int (all projects)
+	builders  = avl.NewTree() // address -> int (releases shipped by that address)
 	feedID    seqid.ID
 
 	totalCheers int
@@ -119,6 +120,9 @@ func Register(cur realm, slug, name, tagline, link string) {
 	}
 	projects.Set(slug, p)
 	byOwner.Set(p.Owner.String()+"/"+slug, true)
+	if !builders.Has(p.Owner.String()) {
+		builders.Set(p.Owner.String(), 0)
+	}
 
 	chain.Emit("ProjectRegistered", "slug", slug, "owner", p.Owner.String(), "realm", p.RealmPath)
 }
@@ -211,6 +215,7 @@ func Ship(cur realm, slug, version, title, notes string) int {
 	day := padInt(int(now.Unix() / 86400))
 	bump(p.days, day)
 	bump(globalDay, day)
+	bump(builders, addr.String())
 	feed.Set(feedID.Next().String(), feedEntry{slug: slug, n: n})
 
 	chain.Emit("Shipped",
@@ -300,6 +305,12 @@ func LatestRelease(slug string) (Release, bool) {
 // IsFollowing reports whether addr follows a project.
 func IsFollowing(addr address, slug string) bool {
 	return follows.Has(addr.String() + "/" + slug)
+}
+
+// ShippedBy returns how many releases an address has posted.
+func ShippedBy(addr address) int {
+	n, _ := builders.Get(addr.String()).(int)
+	return n
 }
 
 // HasCheered reports whether addr cheered a release.
