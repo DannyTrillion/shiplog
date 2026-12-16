@@ -2,26 +2,26 @@
 
 @theme {
   --font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Hubot Sans", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Tektur", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-ink-950: #070b14;
-  --color-ink-900: #0a101c;
-  --color-ink-850: #0e1626;
-  --color-ink-800: #131d30;
-  --color-ink-700: #1c2840;
-  --color-ink-600: #2a3852;
-  --color-ink-400: #8792a8;
-  --color-ink-300: #b2b9c8;
-  --color-ink-200: #dcdbd6;
-  --color-ink-100: #f4ede0;
+  --color-ink-950: #000000;
+  --color-ink-900: #060607;
+  --color-ink-850: #0b0b0d;
+  --color-ink-800: #111114;
+  --color-ink-700: #1b1b1f;
+  --color-ink-600: #2a2a30;
+  --color-ink-400: #7c7f88;
+  --color-ink-300: #a6a9b1;
+  --color-ink-200: #d6d8dd;
+  --color-ink-100: #f7f7f8;
 
-  --color-brand-200: #ffc6a8;
-  --color-brand-300: #ff8c5a;
-  --color-brand-400: #ff5b1f;
-  --color-brand-500: #ec4a0f;
-  --color-brand-600: #b8390a;
-  --color-ember: #ffb547;
+  --color-brand-200: #b5f6ff;
+  --color-brand-300: #6ff0ff;
+  --color-brand-400: #1be1ff;
+  --color-brand-500: #00c8e8;
+  --color-brand-600: #0098b3;
+  --color-ember: #f2ff3d;
 
   --animate-fade-up: fade-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
@@ -51,23 +51,22 @@ body {
   @apply bg-ink-950 text-ink-100 font-sans antialiased;
   font-size: 15.5px;
 }
-::selection { background: rgb(255 91 31 / 0.35); color: #fff; }
+::selection { background: rgb(27 225 255 / 0.35); color: #fff; }
 
-/* Display type: wide, heavy and tight. */
+/* Display type: geometric, uppercase, engineered. */
 .display {
   font-family: var(--font-display);
-  font-stretch: 125%;
-  font-variation-settings: "wdth" 125;
-  font-weight: 850;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+  font-variation-settings: "wdth" 100;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 0.92;
+  text-transform: uppercase;
 }
 .display-sm {
   font-family: var(--font-display);
-  font-stretch: 112%;
-  font-variation-settings: "wdth" 112;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .hl { color: var(--color-brand-400); }
 
@@ -90,7 +89,7 @@ body {
   background-size: 18px 18px;
 }
 .dots-gold {
-  background-image: radial-gradient(rgb(255 91 31 / 0.09) 1px, transparent 1.2px);
+  background-image: radial-gradient(rgb(27 225 255 / 0.09) 1px, transparent 1.2px);
   background-size: 18px 18px;
 }
 
@@ -102,57 +101,57 @@ body {
   position: absolute;
   width: 10px;
   height: 10px;
-  border-color: rgb(255 91 31 / 0.7);
+  border-color: rgb(27 225 255 / 0.7);
   pointer-events: none;
 }
 .brackets::before { top: -7px; left: -7px; border-top: 1.5px solid; border-left: 1.5px solid; }
 .brackets::after { bottom: -7px; right: -7px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
 
 @utility panel {
-  @apply rounded-[22px] border border-white/[0.07] bg-ink-850;
-  box-shadow: inset 0 1px 0 rgb(244 237 224 / 0.04);
+  @apply rounded-[6px] border border-white/[0.07] bg-ink-850;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 @utility stage {
-  @apply relative overflow-hidden rounded-[26px] border border-brand-400/15 bg-ink-900;
-  box-shadow: inset 0 1px 0 rgb(244 237 224 / 0.05), 0 30px 80px -40px rgb(0 0 0 / 0.8);
+  @apply relative overflow-hidden rounded-[6px] border border-brand-400/15 bg-ink-900;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 80px -40px rgb(0 0 0 / 0.8);
 }
 @utility card {
-  @apply rounded-[18px] border border-white/[0.07] bg-ink-850;
-  box-shadow: inset 0 1px 0 rgb(244 237 224 / 0.04);
+  @apply rounded-[4px] border border-white/[0.07] bg-ink-850;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 @utility card-hover {
   @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-400/35;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-[11px] px-4 py-2.5 text-sm font-semibold transition
+  @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-4 py-2.5 text-sm font-semibold transition
     disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400;
 }
 @utility btn-primary {
   @apply btn bg-brand-400 text-ink-950 hover:bg-brand-300 active:translate-y-px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -14px rgb(255 91 31 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -14px rgb(27 225 255 / 0.55);
 }
 @utility btn-ghost {
   @apply btn bg-ink-850 text-ink-100 hover:bg-ink-800 active:translate-y-px;
-  box-shadow: inset 0 0 0 1px rgb(244 237 224 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 @utility input {
-  @apply w-full rounded-[11px] border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 placeholder:text-ink-400
+  @apply w-full rounded-[3px] border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 placeholder:text-ink-400
     outline-none transition focus:border-brand-400/60 focus:ring-4 focus:ring-brand-400/10;
 }
 @utility label { @apply mb-1.5 block font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-ink-400; }
 
 @utility pill {
-  @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold;
+  @apply inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 text-[11px] font-semibold;
 }
 
 /* Gold tape ticker. */
 .tape {
   background:
     repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / 0.06) 22px 23px),
-    linear-gradient(180deg, #ff7a45, #ff5b1f);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.12), 0 18px 40px -22px rgb(255 91 31 / 0.6);
+    linear-gradient(180deg, #62ecff, #1be1ff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.12), 0 18px 40px -22px rgb(27 225 255 / 0.6);
 }
 
 /* Markdown notes. */

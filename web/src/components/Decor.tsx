@@ -22,8 +22,8 @@ export function SectionHead({ n, kicker, title, accent, body, id }: { n?: string
 export function NextChip({ n, kicker, title, to, icon }: { n?: string; kicker: string; title: string; to: string; icon: ReactNode }) {
   return (
     <div className="flex justify-end">
-      <a href={to} className="brackets group flex items-center gap-3 rounded-[14px] border border-white/[0.08] bg-ink-850 py-2.5 pr-4 pl-2.5 transition hover:border-brand-400/30">
-        <span className="grid size-10 place-items-center rounded-[10px] bg-ink-950 text-brand-400 ring-1 ring-white/[0.08]">{icon}</span>
+      <a href={to} className="brackets group flex items-center gap-3 rounded-[4px] border border-white/[0.08] bg-ink-850 py-2.5 pr-4 pl-2.5 transition hover:border-brand-400/30">
+        <span className="grid size-10 place-items-center rounded-[4px] bg-ink-950 text-brand-400 ring-1 ring-white/[0.08]">{icon}</span>
         <span>
           <span className="block font-mono text-[10px] tracking-[0.2em] text-brand-400 uppercase">{n ? `${n} · ${kicker}` : kicker}</span>
           <span className="display-sm block text-[15px]">{title}</span>
@@ -48,7 +48,7 @@ export function Tape({ items }: { items: ReactNode[] }) {
     </div>
   )
   return (
-    <div className="tape relative -rotate-[0.6deg] overflow-hidden rounded-[10px] py-3 text-ink-950">
+    <div className="tape relative -rotate-[0.6deg] overflow-hidden rounded-[4px] py-3 text-ink-950">
       <div className="animate-marquee flex w-max hover:[animation-play-state:paused]">
         {row('a')}
         {row('b')}

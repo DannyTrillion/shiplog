@@ -46,9 +46,9 @@ export function ReactionBar({ r, owner }: { r: Release; owner?: string }) {
             key={x.id}
             onClick={() => toggle(x.id)}
             title={x.label}
-            className={`group inline-flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-sm transition ${
+            className={`group inline-flex h-8 items-center gap-1.5 rounded-[4px] border px-2.5 text-sm transition ${
               on
-                ? 'border-brand-400/50 bg-brand-400/12 text-brand-200 shadow-[inset_0_0_0_1px_rgb(255_210_7/0.15)]'
+                ? 'border-brand-400/50 bg-brand-400/12 text-brand-200 shadow-[inset_0_0_0_1px_rgb(27_225_255/0.15)]'
                 : 'border-white/[0.08] bg-ink-950/60 text-ink-300 hover:border-white/20'
             }`}
           >
@@ -60,7 +60,7 @@ export function ReactionBar({ r, owner }: { r: Release; owner?: string }) {
       {canTip && (
         <button
           onClick={() => setTipping(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-emerald-400/25 bg-emerald-400/[0.07] px-3 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-400/10"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-emerald-400/25 bg-emerald-400/[0.07] px-3 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-400/10"
         >
           <Coins className="size-3.5" />
           {r.tips > 0 ? `${gnot(r.tips)} GNOT` : 'Tip'}
@@ -91,7 +91,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
                   {r.projectName}
                 </a>
               )}
-              <span className="rounded-md bg-ink-950 px-1.5 py-0.5 font-mono text-xs text-ink-200 ring-1 ring-white/10">{r.version}</span>
+              <span className="rounded-[3px] bg-ink-950 px-1.5 py-0.5 font-mono text-xs text-ink-200 ring-1 ring-white/10">{r.version}</span>
               <KindBadge kind={r.kind} />
               {r.realmPath && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-300" title={`Posted by the realm ${r.realmPath}`}>
@@ -142,7 +142,7 @@ export function ReleaseSkeleton() {
   return (
     <div className="card p-5">
       <div className="flex gap-3">
-        <div className="size-10 animate-pulse rounded-xl bg-white/[0.05]" />
+        <div className="size-10 animate-pulse rounded-[4px] bg-white/[0.05]" />
         <div className="flex-1 space-y-2">
           <div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.05]" />
           <div className="h-4 w-2/3 animate-pulse rounded bg-white/[0.06]" />

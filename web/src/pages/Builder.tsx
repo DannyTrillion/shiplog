@@ -29,7 +29,7 @@ export function BuilderPage({ addr }: { addr: string }) {
   return (
     <Page>
       <section className="flex flex-col gap-6 sm:flex-row sm:items-center">
-        <Avatar seed={addr} label={addr.slice(2, 4)} size={84} rounded="rounded-3xl" />
+        <Avatar seed={addr} label={addr.slice(2, 4)} size={84} rounded="rounded-[4px]" />
         <div className="min-w-0">
           <div className="text-sm font-medium text-brand-300">{me ? 'Your profile' : 'Builder'}</div>
           <div className="mt-1 flex items-center gap-2">
@@ -40,7 +40,7 @@ export function BuilderPage({ addr }: { addr: string }) {
                 setCopied(true)
                 setTimeout(() => setCopied(false), 1500)
               }}
-              className="rounded-lg p-1.5 text-ink-400 hover:bg-white/5 hover:text-ink-100"
+              className="rounded-[3px] p-1.5 text-ink-400 hover:bg-white/5 hover:text-ink-100"
               aria-label="Copy address"
             >
               {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />}
@@ -60,7 +60,7 @@ export function BuilderPage({ addr }: { addr: string }) {
             <StatTile label="Tips given" value={`${gnot(d.given)} GNOT`} />
           </>
         ) : (
-          Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-[78px] rounded-2xl" />)
+          Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-[78px] rounded-[4px]" />)
         )}
       </section>
 

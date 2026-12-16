@@ -1,6 +1,6 @@
 import { Environment, Html, Sparkles, Stars } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import * as THREE from 'three'
@@ -78,21 +78,22 @@ function VoxModel({ model, size, glow = 5, children, ...rest }: { model: Model; 
 // ---------------------------------------------------------------------------
 
 const C = {
-  cream: '#efe4d2',
-  signal: '#e2461b',
-  signalDark: '#b8370f',
-  iron: '#262a36',
-  ironDark: '#1b1e28',
-  wood: '#7a4e2c',
-  woodLight: '#8d5d36',
-  woodDark: '#4f3220',
-  lamp: '#ffd9a0',
-  lampHot: '#fff1d0',
-  window: '#ffb35e',
+  cream: '#ececef',
+  signal: '#151518',
+  signalDark: '#0c0c0e',
+  iron: '#1d1d21',
+  ironDark: '#121215',
+  wood: '#3b3b41',
+  woodLight: '#47474e',
+  woodDark: '#27272c',
+  lamp: '#a8f5ff',
+  lampHot: '#ffffff',
+  window: '#5fe9ff',
+  accent: '#1be1ff',
 }
-const STONE = ['#6a6473', '#5d5866', '#77707d', '#545060']
-const GRASS = ['#3d5a3b', '#45633f', '#34502f', '#4f6c44', '#3a5536']
-const SAND = ['#c9a27a', '#bf966d', '#d2ab83']
+const STONE = ['#4a4a50', '#3e3e44', '#55555c', '#36363b']
+const GRASS = ['#222226', '#28282d', '#1d1d21', '#2e2e33', '#252529']
+const SAND = ['#6a6a70', '#5e5e64', '#74747a']
 
 // ---------------------------------------------------------------------------
 // Noise
@@ -147,12 +148,12 @@ function islandModel(): Model {
       for (let y = Math.max(-2, low); y <= h; y++) {
         let c: string
         if (y === h) c = h <= 0 ? pick(SAND, r) : steep ? pick(STONE, r) : h === 1 && r < 0.5 ? pick(SAND, r * 2) : pick(GRASS, r)
-        else if (y <= 0) c = '#3c3946'
+        else if (y <= 0) c = '#141417'
         else c = STONE[(y + Math.floor(fbm(i * 0.3, k * 0.3) * 4)) % STONE.length]
         solid.push({ p: [i, y, k], c })
       }
       // Tufts of tall grass and the odd flower on gentle ground.
-      if (!steep && h >= 2 && r > 0.93) solid.push({ p: [i, h + 1, k], c: r > 0.985 ? '#e8a23c' : pick(GRASS, r * 7) })
+      if (!steep && h >= 2 && r > 0.93) solid.push({ p: [i, h + 1, k], c: r > 0.985 ? '#1be1ff' : pick(GRASS, r * 7) })
     }
   }
   return { solid, glow: [] }
@@ -187,7 +188,7 @@ function lighthouseModel(): Model & { lampY: number } {
         const d = Math.hypot(x, z)
         if (d > r || d <= r - 1.5) continue
         const front = x + z > 0 && Math.abs(x - z) <= 1.5
-        if (front && y <= 11) solid.push({ p: [x, y, z], c: '#2b2230' })
+        if (front && y <= 11) solid.push({ p: [x, y, z], c: '#0e0e11' })
         else if (front && (y === 22 || y === 23 || y === 38 || y === 39)) glow.push({ p: [x, y, z], c: C.window })
         else solid.push({ p: [x, y, z], c: band })
       }
@@ -218,10 +219,10 @@ function lighthouseModel(): Model & { lampY: number } {
     for (let x = -5; x <= 5; x++)
       for (let z = -5; z <= 5; z++) {
         const d = Math.hypot(x, z)
-        if (d <= rr && (d > rr - 1.3 || j === 4)) solid.push({ p: [x, H + 10 + j, z], c: j === 0 ? C.signalDark : C.iron })
+        if (d <= rr && (d > rr - 1.3 || j === 4)) solid.push({ p: [x, H + 10 + j, z], c: j === 0 ? C.accent : C.iron })
       }
   }
-  solid.push({ p: [0, H + 15, 0], c: C.signal }, { p: [0, H + 16, 0], c: C.signal })
+  solid.push({ p: [0, H + 15, 0], c: C.accent }, { p: [0, H + 16, 0], c: C.accent })
   return { solid, glow, lampY: H + 5.5 }
 }
 
@@ -239,15 +240,15 @@ function cottageModel(): Model {
         const sideWin = Math.abs(x) === W && y >= 3 && y <= 5 && Math.abs(z) <= 1
         const door = z === D && x >= -1 && x <= 0 && y <= 5
         if (win || sideWin) glow.push({ p: [x, y, z], c: C.window })
-        else solid.push({ p: [x, y, z], c: door ? '#5a3424' : y < 2 ? pick(STONE, hash2(x, y)) : (x + y) % 5 === 0 ? '#d6c7ad' : '#e0d2b8' })
+        else solid.push({ p: [x, y, z], c: door ? '#2a2a2f' : y < 2 ? pick(STONE, hash2(x, y)) : (x + y) % 5 === 0 ? '#cfcfd4' : '#dadade' })
       }
   for (let j = 0; j <= D + 1; j++) {
     const y = Hh + j
     for (let x = -W - 1; x <= W + 1; x++) {
       const zz = D + 1 - j
-      for (const z of zz === 0 ? [0] : [-zz, zz]) solid.push({ p: [x, y, z], c: (x + j) % 2 ? '#8a3a24' : '#79321f' })
+      for (const z of zz === 0 ? [0] : [-zz, zz]) solid.push({ p: [x, y, z], c: (x + j) % 2 ? '#1b1b1f' : '#151518' })
     }
-    for (const x of [-W, W]) for (let z = -(D - j); z <= D - j; z++) solid.push({ p: [x, y, z], c: '#e0d2b8' })
+    for (const x of [-W, W]) for (let z = -(D - j); z <= D - j; z++) solid.push({ p: [x, y, z], c: '#dadade' })
   }
   for (let y = Hh; y <= Hh + D + 4; y++) for (let x = W - 3; x <= W - 2; x++) for (let z = -3; z <= -2; z++) solid.push({ p: [x, y, z], c: pick(STONE, hash2(x * y, z)) })
   return { solid, glow }
@@ -277,15 +278,15 @@ function cargoModel(seed: number): Model {
           solid.push({ p: [ox + x, oy + y, oz + z], c: e ? edge : c })
         }
   }
-  crate(0, 0, 0, 4, '#8d5d36', '#5a3a22')
-  crate(4, 0, 1, 4, '#a06a3c', '#5a3a22')
-  if (seed % 2) crate(1, 4, 1, 3, C.signal, C.signalDark)
+  crate(0, 0, 0, 4, '#45454c', '#28282d')
+  crate(4, 0, 1, 4, '#52525a', '#28282d')
+  if (seed % 2) crate(1, 4, 1, 3, C.accent, '#0b8fa6')
   // A barrel.
   for (let y = 0; y < 5; y++)
     for (let x = -2; x <= 2; x++)
       for (let z = -2; z <= 2; z++) {
         const d = Math.hypot(x, z)
-        if (d <= (y === 0 || y === 4 ? 1.6 : 2.1) && (d > 1 || y === 4)) solid.push({ p: [x - 4, y, z + 2], c: y === 1 || y === 3 ? C.ironDark : '#6b4529' })
+        if (d <= (y === 0 || y === 4 ? 1.6 : 2.1) && (d > 1 || y === 4)) solid.push({ p: [x - 4, y, z + 2], c: y === 1 || y === 3 ? C.ironDark : '#34343a' })
       }
   return { solid, glow: [] }
 }
@@ -302,8 +303,9 @@ function shipModel(seed: string, big: boolean): Model {
   const L = big ? 44 : 28
   const W = big ? 13 : 9
   const D = big ? 7 : 5
-  const hullDark = `hsl(${hue} 30% 16%)`
-  const hullMid = `hsl(${hue} 32% 24%)`
+  void hue
+  const hullDark = '#111114'
+  const hullMid = '#1d1d22'
   const half = L / 2
   const widthAt = (x: number, y: number) => {
     const t = x / half
@@ -317,7 +319,7 @@ function shipModel(seed: string, big: boolean): Model {
       for (let z = -zm; z <= zm; z++) {
         const edge = Math.abs(z) === zm
         if (y === D) solid.push({ p: [x, y, z], c: edge ? hullMid : x % 2 ? C.wood : C.woodLight })
-        else if (edge || y === 0 || x === -half || x === half) solid.push({ p: [x, y, z], c: y === D - 1 ? C.signal : y < D / 2 ? hullDark : hullMid })
+        else if (edge || y === 0 || x === -half || x === half) solid.push({ p: [x, y, z], c: y === D - 1 ? C.accent : y < D / 2 ? hullDark : hullMid })
       }
     }
     const zd = widthAt(x, D)
@@ -349,7 +351,8 @@ function shipModel(seed: string, big: boolean): Model {
     const sv = (v - 0.12) / 0.7
     if (su < 0 || su >= 1 || sv < 0 || sv >= 1) return base
     const cell = sp.cells[Math.floor(sv * sp.size) * sp.size + Math.floor(su * sp.size)]
-    return cell ?? base
+    // The creature in ink on the sail, its accents in signal cyan.
+    return cell == null ? base : cell === C.accent ? C.accent : '#141418'
   }
   const masts = big ? [Math.round(L * 0.16), -Math.round(L * 0.1)] : [Math.round(L * 0.08)]
   masts.forEach((mx, mi) => {
@@ -365,11 +368,11 @@ function shipModel(seed: string, big: boolean): Model {
       for (let yy = 0; yy <= sh; yy++)
         for (let z = -sw; z <= sw; z++) {
           const b = Math.round(3.2 * (1 - (z / sw) ** 2) * Math.sin((Math.PI * yy) / sh))
-          const c = mi === 0 ? paint((z + sw) / (2 * sw), 1 - yy / sh, C.cream) : (yy + Math.abs(z)) % 9 === 0 ? '#e2d6c2' : C.cream
+          const c = mi === 0 ? paint((z + sw) / (2 * sw), 1 - yy / sh, C.cream) : (yy + Math.abs(z)) % 9 === 0 ? '#dcdce0' : C.cream
           solid.push({ p: [mx + 1 + b, y0 + yy, z], c })
         }
       // Pennant.
-      for (let i = 1; i <= 5; i++) for (let j = 0; j < (i < 4 ? 2 : 1); j++) solid.push({ p: [mx - i, D + mh - j, 0], c: C.signal })
+      for (let i = 1; i <= 5; i++) for (let j = 0; j < (i < 4 ? 2 : 1); j++) solid.push({ p: [mx - i, D + mh - j, 0], c: C.accent })
     } else {
       // Fore-and-aft mainsail with a gentle belly.
       const sl = 15
@@ -383,7 +386,7 @@ function shipModel(seed: string, big: boolean): Model {
       }
       for (let xx = 0; xx <= sl + 1; xx++) solid.push({ p: [mx - 1 - xx, D + 2, 0], c: C.woodDark })
       // Jib.
-      for (let yy = 0; yy <= 16; yy++) for (let xx = 0; xx <= Math.round(8 * (1 - yy / 16)); xx++) solid.push({ p: [mx + 2 + xx, D + 2 + yy, 0], c: '#e2d6c2' })
+      for (let yy = 0; yy <= 16; yy++) for (let xx = 0; xx <= Math.round(8 * (1 - yy / 16)); xx++) solid.push({ p: [mx + 2 + xx, D + 2 + yy, 0], c: '#dcdce0' })
     }
   })
   return { solid, glow }
@@ -435,12 +438,12 @@ void main() {
 function SkyDome({ boost = 1 }: { boost?: number }) {
   const uniforms = useMemo(
     () => ({
-      uZenith: { value: new THREE.Color('#050913') },
-      uMid: { value: new THREE.Color('#141d3a') },
-      uHorizon: { value: new THREE.Color('#4a2c4c') },
-      uGlow: { value: new THREE.Color('#ff6a2c') },
+      uZenith: { value: new THREE.Color('#000000') },
+      uMid: { value: new THREE.Color('#020304') },
+      uHorizon: { value: new THREE.Color('#0a0d10') },
+      uGlow: { value: new THREE.Color('#0b3540') },
       uSun: { value: SUN_DIR },
-      uSea: { value: new THREE.Color('#070d1c') },
+      uSea: { value: new THREE.Color('#000000') },
       uBoost: { value: boost },
     }),
     [boost],
@@ -457,26 +460,45 @@ function waveY(x: number, z: number, t: number) {
   return Math.sin(x * 0.32 + t * 0.9) * 0.14 + Math.cos(z * 0.26 + t * 0.7) * 0.14 + Math.sin((x + z) * 0.09 + t * 0.45) * 0.22
 }
 
-// One faceted sheet whose vertices swell in waves; each facet mirrors the sky.
+// A wireframe ocean: calm in the harbor, rolling swells further out, fading
+// into the dark. A black floor underneath hides what sits below the surface.
 function Water() {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(300, 300, 120, 120)
+    const g = new THREE.PlaneGeometry(320, 320, 160, 160)
     g.rotateX(-Math.PI / 2)
-    return g.toNonIndexed()
+    return g
   }, [])
   const base = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo])
+  const calm = useMemo(() => {
+    const out = new Float32Array(base.length / 3)
+    for (let i = 0; i < out.length; i++) {
+      const d = Math.hypot(base[i * 3], base[i * 3 + 2])
+      out[i] = THREE.MathUtils.smoothstep(d, 16, 60)
+    }
+    return out
+  }, [base])
   useFrame(({ clock }) => {
     const pos = geo.attributes.position as THREE.BufferAttribute
     const arr = pos.array as Float32Array
     const t = clock.elapsedTime
-    for (let i = 0; i < arr.length; i += 3) arr[i + 1] = -0.35 + waveY(base[i], base[i + 2], t)
+    for (let i = 0, v = 0; i < arr.length; i += 3, v++) {
+      const x = base[i]
+      const z = base[i + 2]
+      const swell = Math.sin(x * 0.045 + t * 0.35) * Math.cos(z * 0.05 - t * 0.25) * 4.5 + Math.sin((x - z) * 0.08 + t * 0.5) * 1.2
+      arr[i + 1] = -0.35 + waveY(x, z, t) + swell * calm[v]
+    }
     pos.needsUpdate = true
-    geo.computeVertexNormals()
   })
   return (
-    <mesh geometry={geo}>
-      <meshPhysicalMaterial color="#0a1428" roughness={0.2} metalness={0.1} specularIntensity={0.07} envMapIntensity={1.3} flatShading />
-    </mesh>
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.75, 0]}>
+        <planeGeometry args={[320, 320]} />
+        <meshBasicMaterial color="#000000" />
+      </mesh>
+      <mesh geometry={geo}>
+        <meshBasicMaterial color="#8a919b" wireframe transparent opacity={0.26} />
+      </mesh>
+    </>
   )
 }
 
@@ -511,7 +533,7 @@ function Label({ title, sub, to, live, innerRef }: { title: string; sub: string;
     <div ref={innerRef} className="transition-opacity duration-300">
       <a
         href={to}
-        className="pointer-events-auto flex -translate-x-1/2 items-center gap-2 rounded-[10px] border border-white/15 bg-ink-950/75 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
+        className="pointer-events-auto flex -translate-x-1/2 items-center gap-2 rounded-[4px] border border-white/15 bg-ink-950/75 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
       >
         <span className={`size-1.5 rounded-[1px] ${live ? 'animate-pulse bg-brand-400' : 'bg-ember'}`} />
         <span className="text-[12px] font-semibold text-ink-100">{title}</span>
@@ -606,7 +628,7 @@ function Lighthouse({ pos }: { pos: V3 }) {
   return (
     <group position={pos}>
       <VoxModel model={model} size={S} glow={7} />
-      <pointLight position={[0, lampY, 0]} color="#ffb85c" intensity={60} distance={40} decay={1.5} />
+      <pointLight position={[0, lampY, 0]} color="#7deeff" intensity={45} distance={38} decay={1.5} />
       <group ref={beam} position={[0, lampY, 0]}>
         {[0, Math.PI].map((r) => (
           <mesh key={r} rotation={[0, r, Math.PI / 2 + 0.04]} position={[Math.cos(r) * 13, 0, -Math.sin(r) * 13]}>
@@ -639,7 +661,7 @@ void main() {
   gl_FragColor = vec4(uColor * uOpacity * along * edge, 1.0);
 }`
 function BeamMaterial() {
-  const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color('#ffc27a') }, uOpacity: { value: 0.22 } }), [])
+  const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color('#8cf2ff') }, uOpacity: { value: 0.28 } }), [])
   return (
     <shaderMaterial
       vertexShader={BEAM_VERT}
@@ -675,7 +697,7 @@ function Coins({ origin, count = 4 }: { origin: V3; count?: number }) {
       {seeds.map((_, i) => (
         <mesh key={i} ref={(el) => void (refs.current[i] = el)} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.6, 0.6, 0.16, 18]} />
-          <meshStandardMaterial color="#ffb547" emissive="#ff8a2a" emissiveIntensity={1.6} metalness={0.9} roughness={0.2} />
+          <meshStandardMaterial color="#1be1ff" emissive="#1be1ff" emissiveIntensity={1.6} metalness={0.6} roughness={0.25} />
         </mesh>
       ))}
     </>
@@ -736,22 +758,18 @@ function Scene({ projects, latest, labels, hq }: { projects: Project[]; latest?:
   const sunLight = useMemo(() => SUN_DIR.clone().multiplyScalar(70), [])
   return (
     <>
-      <fogExp2 attach="fog" args={['#1d1a31', 0.0052]} />
+      <fogExp2 attach="fog" args={['#000000', 0.0105]} />
       <SkyDome />
       <Environment resolution={256} frames={1}>
         <SkyDome boost={0.3} />
       </Environment>
-      <Stars radius={180} depth={60} count={2200} factor={4} saturation={0} fade speed={0.3} />
-      <mesh position={SUN}>
-        <sphereGeometry args={[7, 32, 32]} />
-        <meshBasicMaterial color={new THREE.Color(1.25, 0.42, 0.1)} toneMapped={false} fog={false} />
-      </mesh>
+      <Stars radius={180} depth={60} count={1400} factor={3} saturation={0} fade speed={0.3} />
 
-      <hemisphereLight args={['#8a93c8', '#20141f', 0.8]} />
+      <hemisphereLight args={['#e6ebf2', '#0a0a0a', 0.95]} />
       <directionalLight
         position={sunLight}
         intensity={3.4}
-        color="#ff9a5c"
+        color="#ffffff"
         castShadow
         shadow-mapSize={hq ? [2048, 2048] : [1024, 1024]}
         shadow-camera-left={-32}
@@ -762,7 +780,8 @@ function Scene({ projects, latest, labels, hq }: { projects: Project[]; latest?:
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
-      <directionalLight position={[60, 40, 70]} intensity={1.25} color="#b9c2f0" />
+      <directionalLight position={[60, 40, 70]} intensity={1.9} color="#eef2f8" />
+      <directionalLight position={[-70, 25, -40]} intensity={1.4} color="#5fe9ff" />
 
       <Water />
       <group scale={ISLE}>
@@ -784,21 +803,21 @@ function Scene({ projects, latest, labels, hq }: { projects: Project[]; latest?:
       ))}
       {latest && <Flagship release={latest} from={moorings[0].pos} labels={labels} />}
 
-      <Sparkles count={70} scale={[46, 12, 46]} position={[2, 6, 2]} size={2.4} speed={0.25} opacity={0.75} color="#ffb860" noise={0.6} />
+      <Sparkles count={70} scale={[46, 12, 46]} position={[2, 6, 2]} size={2.4} speed={0.25} opacity={0.75} color="#7deeff" noise={0.6} />
       <Rig />
     </>
   )
 }
 
 function Effects({ hq }: { hq: boolean }) {
+  void hq
   const passes: ReactElement[] = []
-  if (hq) passes.push(<N8AO key="ao" aoRadius={1.4} intensity={2.4} distanceFalloff={0.8} quality="medium" halfRes />)
   passes.push(
     <Bloom key="bloom" mipmapBlur intensity={0.85} luminanceThreshold={0.95} luminanceSmoothing={0.2} radius={0.6} />,
     <ToneMapping key="tm" mode={ToneMappingMode.ACES_FILMIC} />,
     <Vignette key="vig" offset={0.22} darkness={0.62} />,
   )
-  return <EffectComposer multisampling={hq ? 4 : 0}>{passes}</EffectComposer>
+  return <EffectComposer multisampling={0}>{passes}</EffectComposer>
 }
 
 function webglAvailable() {
@@ -840,7 +859,7 @@ export default function Harbor({ projects, latest, eventSource }: { projects: Pr
   return (
     <div ref={wrap} className="absolute inset-0">
       <Canvas
-        shadows="soft"
+        shadows
         flat
         eventSource={eventSource as React.RefObject<HTMLElement>}
         eventPrefix="client"

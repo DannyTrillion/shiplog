@@ -35,7 +35,7 @@ export function sprite(seed: string, size = 9): Sprite {
   const body = `hsl(${hue} 72% 56%)`
   const shade = `hsl(${hue} 60% 38%)`
   const light = `hsl(${(hue + 12) % 360} 95% 74%)`
-  const gold = '#ffb547'
+  const gold = '#1be1ff'
   const half = Math.ceil(size / 2)
   const cells: (string | null)[] = Array(size * size).fill(null)
   for (let y = 0; y < size; y++) {
@@ -55,8 +55,8 @@ export function sprite(seed: string, size = 9): Sprite {
   // Eyes: two dark pixels in the upper half, mirrored.
   const ey = 2 + Math.floor(r() * 2)
   const ex = 1 + Math.floor(r() * (half - 2))
-  cells[ey * size + ex] = '#070b14'
-  cells[ey * size + (size - 1 - ex)] = '#070b14'
+  cells[ey * size + ex] = '#000000'
+  cells[ey * size + (size - 1 - ex)] = '#000000'
   return { size, cells, hue }
 }
 
@@ -75,7 +75,7 @@ export function PixelSprite({ seed, px = 64, gap = 0.12, className = '' }: { see
 }
 
 // PixelAvatar: sprite on a tinted tile.
-export function PixelAvatar({ seed, size = 40, rounded = 'rounded-[12px]' }: { seed: string; size?: number; rounded?: string }) {
+export function PixelAvatar({ seed, size = 40, rounded = 'rounded-[4px]' }: { seed: string; size?: number; rounded?: string }) {
   const s = useMemo(() => sprite(seed), [seed])
   return (
     <div
@@ -124,7 +124,7 @@ export function LogoMark({ size = 32 }: { size?: number }) {
     <svg viewBox="0 0 8 8" width={size} height={size} aria-hidden>
       {MARK.flatMap((row, y) =>
         row.split('').map((ch, x) =>
-          ch === '#' ? <rect key={`${x}-${y}`} x={x + 0.07} y={y + 0.07} width={0.86} height={0.86} rx={0.22} fill={y >= 5 ? '#ff5b1f' : y === 4 ? '#b8390a' : '#f4ede0'} /> : null,
+          ch === '#' ? <rect key={`${x}-${y}`} x={x + 0.07} y={y + 0.07} width={0.86} height={0.86} rx={0.22} fill={y >= 5 ? '#1be1ff' : y === 4 ? '#0098b3' : '#ffffff'} /> : null,
         ),
       )}
     </svg>

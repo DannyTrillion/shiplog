@@ -42,7 +42,7 @@ function Roadmap({ slug, items, canEdit, latestN }: { slug: string; items: Roadm
       )}
       <ul className="mt-4 space-y-1">
         {[...open, ...done].map((it) => (
-          <li key={it.id} className="group flex items-start gap-2.5 rounded-lg px-1 py-1.5">
+          <li key={it.id} className="group flex items-start gap-2.5 rounded-[3px] px-1 py-1.5">
             {it.done ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" /> : <Circle className="mt-0.5 size-4 shrink-0 text-ink-400" />}
             <div className="min-w-0 flex-1 text-sm">
               <span className={it.done ? 'text-ink-400 line-through decoration-ink-400/50' : 'text-ink-100'}>{it.title}</span>
@@ -58,12 +58,12 @@ function Roadmap({ slug, items, canEdit, latestN }: { slug: string; items: Roadm
                   <button
                     title={latestN ? `Mark done, shipped in release #${latestN}` : 'Mark done'}
                     onClick={() => tx('Roadmap item done', 'CompleteRoadmapItem', [slug, it.id, latestN])}
-                    className="rounded-md p-1 text-ink-400 hover:bg-white/5 hover:text-emerald-300"
+                    className="rounded-[3px] p-1 text-ink-400 hover:bg-white/5 hover:text-emerald-300"
                   >
                     <CheckCircle2 className="size-3.5" />
                   </button>
                 )}
-                <button title="Remove" onClick={() => tx('Roadmap item removed', 'RemoveRoadmapItem', [slug, it.id])} className="rounded-md p-1 text-ink-400 hover:bg-white/5 hover:text-rose-300">
+                <button title="Remove" onClick={() => tx('Roadmap item removed', 'RemoveRoadmapItem', [slug, it.id])} className="rounded-[3px] p-1 text-ink-400 hover:bg-white/5 hover:text-rose-300">
                   <Trash2 className="size-3.5" />
                 </button>
               </div>
@@ -112,7 +112,7 @@ export function ProjectPage({ slug }: { slug: string }) {
     return (
       <Page>
         <div className="flex items-center gap-5">
-          <Skeleton className="size-20 rounded-3xl" />
+          <Skeleton className="size-20 rounded-[4px]" />
           <div className="flex-1 space-y-3">
             <Skeleton className="h-8 w-64" />
             <Skeleton className="h-4 w-96 max-w-full" />
@@ -132,7 +132,7 @@ export function ProjectPage({ slug }: { slug: string }) {
   return (
     <Page>
       <section className="flex flex-col gap-6 md:flex-row md:items-start">
-        <Avatar seed={p.slug} label={p.name} size={84} rounded="rounded-3xl" />
+        <Avatar seed={p.slug} label={p.name} size={84} rounded="rounded-[4px]" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="display text-[clamp(2rem,4vw,2.9rem)]">{p.name}</h1>
@@ -245,7 +245,7 @@ export function ProjectPage({ slug }: { slug: string }) {
               <div className="space-y-2">
                 {d.maintainers.map((m) => (
                   <a key={m} href={href.builder(m)} className="flex items-center gap-2 font-mono text-xs text-ink-300 hover:text-ink-100">
-                    <Avatar seed={m} label={m.slice(2, 4)} size={22} rounded="rounded-md" /> {short(m)}
+                    <Avatar seed={m} label={m.slice(2, 4)} size={22} rounded="rounded-[3px]" /> {short(m)}
                   </a>
                 ))}
               </div>

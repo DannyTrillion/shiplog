@@ -33,7 +33,7 @@ function Featured({ items }: { items: Project[] }) {
   const shippedRecently = p.lastShipped && Date.now() / 1000 - p.lastShipped < 7 * 86400
   return (
     <section className="stage dots relative grid min-h-[300px] items-center gap-8 p-6 sm:p-10 md:grid-cols-[1.3fr_1fr]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(closest-side,rgb(255_210_7/0.08),transparent)]" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(closest-side,rgb(27_225_255/0.08),transparent)]" />
       <div key={p.slug} className="animate-fade-up relative">
         <span className="pill bg-brand-400 text-ink-950">{shippedRecently ? 'Shipping now' : 'Featured'}</span>
         <h1 className="display mt-4 text-[clamp(2.2rem,5vw,3.6rem)]">{p.name}</h1>
@@ -56,8 +56,8 @@ function Featured({ items }: { items: Project[] }) {
         </div>
       </div>
       <div className="relative hidden md:block">
-        <a href={href.project(p.slug)} key={p.slug} className="animate-fade-up block rotate-[3deg] rounded-[22px] border border-brand-400/25 p-2 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] transition hover:rotate-0">
-          <PixelCover seed={p.slug} px={190} className="aspect-square rounded-[16px]" />
+        <a href={href.project(p.slug)} key={p.slug} className="animate-fade-up block rotate-[3deg] rounded-[4px] border border-brand-400/25 p-2 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] transition hover:rotate-0">
+          <PixelCover seed={p.slug} px={190} className="aspect-square rounded-[4px]" />
         </a>
         <div className="absolute right-2 -bottom-2 flex gap-2">
           <button className="btn-ghost size-10 p-0" onClick={() => setI((x) => (x - 1 + items.length) % items.length)} aria-label="Previous">
@@ -130,7 +130,7 @@ export function Explore({ category, initialQuery }: { category?: string; initial
       {!category && !initialQuery && <Tape items={tape} />}
 
       <div className="flex flex-col gap-3 pt-2">
-        <div className="scrollbar-none flex gap-1 overflow-x-auto rounded-[14px] border border-white/[0.07] bg-ink-900 p-1">
+        <div className="scrollbar-none flex gap-1 overflow-x-auto rounded-[4px] border border-white/[0.07] bg-ink-900 p-1">
           {[['', 'All'], ...Object.entries(CATEGORY_LABEL)].map(([id, label]) => {
             const on = (category ?? '') === id
             const n = id ? counts[id] ?? 0 : all.data?.items.length ?? 0
@@ -138,7 +138,7 @@ export function Explore({ category, initialQuery }: { category?: string; initial
               <button
                 key={id}
                 onClick={() => go(href.explore(id || undefined))}
-                className={`flex shrink-0 items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-semibold transition ${on ? 'bg-ink-800 text-ink-100 ring-1 ring-white/10' : 'text-ink-300 hover:text-ink-100'}`}
+                className={`flex shrink-0 items-center gap-2 rounded-[4px] px-3 py-2 text-[13px] font-semibold transition ${on ? 'bg-ink-800 text-ink-100 ring-1 ring-white/10' : 'text-ink-300 hover:text-ink-100'}`}
               >
                 {label}
                 <span className={`rounded-[5px] px-1.5 font-mono text-[10.5px] ${on ? 'bg-brand-400 text-ink-950' : 'bg-white/[0.06] text-ink-400'}`}>{n}</span>
@@ -158,9 +158,9 @@ export function Explore({ category, initialQuery }: { category?: string; initial
               </option>
             ))}
           </select>
-          <div className="flex rounded-[12px] border border-white/[0.07] bg-ink-900 p-1">
+          <div className="flex rounded-[4px] border border-white/[0.07] bg-ink-900 p-1">
             {(['grid', 'list'] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} className={`grid size-9 place-items-center rounded-[9px] ${view === v ? 'bg-ink-800 text-ink-100 ring-1 ring-white/10' : 'text-ink-400'}`} aria-label={`${v} view`}>
+              <button key={v} onClick={() => setView(v)} className={`grid size-9 place-items-center rounded-[4px] ${view === v ? 'bg-ink-800 text-ink-100 ring-1 ring-white/10' : 'text-ink-400'}`} aria-label={`${v} view`}>
                 {v === 'grid' ? <LayoutGrid className="size-4" /> : <List className="size-4" />}
               </button>
             ))}

@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { CATEGORY_LABEL, KIND_STYLE } from '../lib/format'
 import { PixelAvatar } from './Pixel'
 
-export function Avatar({ seed, size = 40, rounded = 'rounded-[12px]' }: { seed: string; label?: string; size?: number; rounded?: string }) {
+export function Avatar({ seed, size = 40, rounded = 'rounded-[4px]' }: { seed: string; label?: string; size?: number; rounded?: string }) {
   return <PixelAvatar seed={seed} size={size} rounded={rounded} />
 }
 
@@ -29,13 +29,13 @@ export function CategoryBadge({ category }: { category: string }) {
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-white/[0.05] ${className}`} />
+  return <div className={`animate-pulse rounded-[3px] bg-white/[0.05] ${className}`} />
 }
 
 export function Empty({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
   return (
     <div className="card dots flex flex-col items-center px-6 py-14 text-center">
-      {icon && <div className="mb-3 grid size-12 place-items-center rounded-[14px] bg-brand-400/10 text-brand-400">{icon}</div>}
+      {icon && <div className="mb-3 grid size-12 place-items-center rounded-[4px] bg-brand-400/10 text-brand-400">{icon}</div>}
       <div className="display-sm text-lg text-ink-100">{title}</div>
       {body && <div className="mt-1 max-w-md text-sm text-ink-400">{body}</div>}
       {action && <div className="mt-5">{action}</div>}
@@ -45,7 +45,7 @@ export function Empty({ icon, title, body, action }: { icon?: ReactNode; title: 
 
 export function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="rounded-2xl border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">
+    <div className="rounded-[4px] border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">
       {message}
     </div>
   )
@@ -90,10 +90,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal aria-label={title}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={`animate-fade-up relative max-h-[92vh] w-full overflow-y-auto rounded-t-[26px] border border-white/10 bg-ink-850 shadow-2xl sm:rounded-[26px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
+      <div className={`animate-fade-up relative max-h-[92vh] w-full overflow-y-auto rounded-t-[6px] border border-white/10 bg-ink-850 shadow-2xl sm:rounded-[4px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-ink-850/95 px-6 py-4 backdrop-blur">
           <h3 className="display-sm text-lg text-ink-100">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-ink-400 transition hover:bg-white/5 hover:text-ink-100" aria-label="Close">
+          <button onClick={onClose} className="rounded-[3px] p-1.5 text-ink-400 transition hover:bg-white/5 hover:text-ink-100" aria-label="Close">
             <X className="size-4" />
           </button>
         </div>

@@ -20,18 +20,18 @@ function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; proje
   return (
     <section ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col overflow-hidden">
       {/* Sky: deep night overhead, warm dusk at the horizon. */}
-      <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#070b14_0%,#0d1424_45%,#2b1a2c_78%,#5a2a1c_100%)]" />
-      <div className="absolute -z-20 h-[520px] w-[900px] rounded-full bg-[radial-gradient(closest-side,rgb(255_190_70/0.28),transparent)] blur-2xl" style={{ left: '8%', top: '28%' }} />
+      <div className="absolute inset-0 -z-20 bg-black" />
+      <div className="absolute -z-20 h-[520px] w-[900px] rounded-full bg-[radial-gradient(closest-side,rgb(27_225_255/0.06),transparent)] blur-2xl" style={{ left: '8%', top: '28%' }} />
       <div className="absolute inset-0 -z-10">
         <Suspense fallback={null}>{projects.length > 0 && <Harbor projects={projects} latest={latest} eventSource={ref} />}</Suspense>
       </div>
       {/* Legibility: shade behind the copy and fade into the page. */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(7_11_20/0.9)_0%,rgb(7_11_20/0.5)_36%,transparent_62%)]" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.88)_0%,rgb(0_0_0/0.45)_36%,transparent_62%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-950 to-transparent" />
 
       <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
         <div className="max-w-3xl">
-          <a href={href.feed()} className="animate-fade-up pointer-events-auto inline-flex items-center gap-2 rounded-[10px] border border-brand-400/25 bg-ink-950/60 py-1.5 pr-3 pl-2 font-mono text-[11px] tracking-[0.12em] text-brand-200 uppercase backdrop-blur">
+          <a href={href.feed()} className="animate-fade-up pointer-events-auto inline-flex items-center gap-2 rounded-[4px] border border-brand-400/25 bg-ink-950/60 py-1.5 pr-3 pl-2 font-mono text-[11px] tracking-[0.12em] text-brand-200 uppercase backdrop-blur">
             <span className="relative flex size-2">
               <span className="absolute inset-0 animate-ping rounded-[2px] bg-brand-400/70" />
               <span className="relative size-2 rounded-[2px] bg-brand-400" />
@@ -57,10 +57,10 @@ function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; proje
           </div>
           <a
             href={href.feed()}
-            className="brackets animate-fade-up pointer-events-auto mt-5 flex w-fit items-center gap-3 rounded-[14px] border border-white/[0.1] bg-ink-950/70 py-2 pr-3 pl-2 backdrop-blur transition hover:border-brand-400/40"
+            className="brackets animate-fade-up pointer-events-auto mt-5 flex w-fit items-center gap-3 rounded-[4px] border border-white/[0.1] bg-ink-950/70 py-2 pr-3 pl-2 backdrop-blur transition hover:border-brand-400/40"
             style={{ animationDelay: '240ms' }}
           >
-            <span className="grid size-10 place-items-center rounded-[10px] bg-ink-850 text-brand-400 ring-1 ring-white/10">
+            <span className="grid size-10 place-items-center rounded-[4px] bg-ink-850 text-brand-400 ring-1 ring-white/10">
               <Radio className="size-5" />
             </span>
             <span className="display-sm text-[16px]">Live feed</span>
@@ -76,7 +76,7 @@ function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; proje
 
       <div className="pointer-events-none relative mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="pointer-events-auto grid grid-cols-4 gap-px overflow-hidden rounded-[16px] border border-white/[0.08] bg-white/[0.06] backdrop-blur">
+          <div className="pointer-events-auto grid grid-cols-4 gap-px overflow-hidden rounded-[4px] border border-white/[0.08] bg-white/[0.06] backdrop-blur">
             {[
               [stats ? compact(stats.projects) : '—', 'Projects'],
               [stats ? compact(stats.releases) : '—', 'Releases'],
@@ -118,7 +118,7 @@ function Composer() {
             <button
               key={id}
               onClick={() => setKind(id)}
-              className={`rounded-[9px] border px-2.5 py-1.5 text-xs font-semibold transition ${kind === id ? 'border-brand-400/60 bg-brand-400/12 text-brand-200' : 'border-white/10 text-ink-300 hover:border-white/20'}`}
+              className={`rounded-[4px] border px-2.5 py-1.5 text-xs font-semibold transition ${kind === id ? 'border-brand-400/60 bg-brand-400/12 text-brand-200' : 'border-white/10 text-ink-300 hover:border-white/20'}`}
             >
               {k.emoji} {k.label}
             </button>
@@ -140,7 +140,7 @@ function Composer() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-semibold">Your project</span>
-                <span className="rounded-md bg-ink-950 px-1.5 py-0.5 font-mono text-xs ring-1 ring-white/10">{version || 'v?'}</span>
+                <span className="rounded-[3px] bg-ink-950 px-1.5 py-0.5 font-mono text-xs ring-1 ring-white/10">{version || 'v?'}</span>
                 <KindBadge kind={kind} />
                 <span className="text-xs text-ink-400">· just now</span>
               </div>
@@ -151,7 +151,7 @@ function Composer() {
             <Markdown source={notes} />
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-white/[0.07] bg-white/[0.06] font-mono text-[11px]">
+        <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-[4px] border border-white/[0.07] bg-white/[0.06] font-mono text-[11px]">
           {[
             ['realm', net.realm.replace(/^gno\.land\/r\//, '…/').slice(0, 22)],
             ['func', 'Ship'],
@@ -183,7 +183,7 @@ function Streaks({ stats, top, meta }: { stats?: Stats; top: Project[]; meta?: M
             <div className="label">Achievements to unlock</div>
             <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-5">
               {meta.achievements.slice(0, 10).map((a) => (
-                <div key={a.id} className="rounded-[12px] border border-white/[0.07] bg-ink-950/70 px-2 py-3 text-center" title={a.desc}>
+                <div key={a.id} className="rounded-[4px] border border-white/[0.07] bg-ink-950/70 px-2 py-3 text-center" title={a.desc}>
                   <div className="text-2xl">{a.emoji}</div>
                   <div className="mt-1 truncate text-[11px] font-semibold text-ink-200">{a.name}</div>
                 </div>
@@ -196,7 +196,7 @@ function Streaks({ stats, top, meta }: { stats?: Stats; top: Project[]; meta?: M
         <div className="label">Longest streaks right now</div>
         <div className="mt-3 space-y-2.5">
           {top.map((p, i) => (
-            <a key={p.slug} href={href.project(p.slug)} className="flex items-center gap-3 rounded-[14px] border border-white/[0.07] bg-ink-850 p-3 transition hover:border-brand-400/30">
+            <a key={p.slug} href={href.project(p.slug)} className="flex items-center gap-3 rounded-[4px] border border-white/[0.07] bg-ink-850 p-3 transition hover:border-brand-400/30">
               <span className="w-6 text-center text-lg">{['🥇', '🥈', '🥉', '4', '5'][i]}</span>
               <PixelAvatar seed={p.slug} size={40} />
               <div className="min-w-0 flex-1">
@@ -248,22 +248,22 @@ function Backing({ release }: { release?: Release }) {
             </div>
           </div>
         ) : (
-          <div className="mt-3 h-40 animate-pulse rounded-[18px] bg-white/[0.04]" />
+          <div className="mt-3 h-40 animate-pulse rounded-[4px] bg-white/[0.04]" />
         )}
         <p className="mt-4 text-sm text-ink-400">Reactions and tips are signed with Adena and land on-chain in seconds.</p>
       </div>
       <div className="p-6 sm:p-8">
         <div className="label">Where a tip goes</div>
         <div className="relative mt-6 flex items-center justify-between">
-          <div className="absolute inset-x-10 top-[26px] h-px bg-[repeating-linear-gradient(90deg,rgb(255_210_7/0.6)_0_6px,transparent_6px_12px)]" />
-          <div className="absolute top-[22px] left-10 size-2.5 rounded-[2px] bg-brand-400 shadow-[0_0_12px_#ff5b1f] [animation:tipflow_2.6s_ease-in-out_infinite]" />
+          <div className="absolute inset-x-10 top-[26px] h-px bg-[repeating-linear-gradient(90deg,rgb(27_225_255/0.6)_0_6px,transparent_6px_12px)]" />
+          <div className="absolute top-[22px] left-10 size-2.5 rounded-[2px] bg-brand-400 shadow-[0_0_12px_#1be1ff] [animation:tipflow_2.6s_ease-in-out_infinite]" />
           {[
             { icon: Wallet, t: 'Your wallet', s: 'sends 5 GNOT' },
             { icon: ShieldCheck, t: 'Shiplog realm', s: 'keeps 0' },
             { icon: Coins, t: 'The builder', s: 'receives 5 GNOT' },
           ].map((n) => (
             <div key={n.t} className="relative z-10 flex w-28 flex-col items-center text-center">
-              <span className="grid size-[52px] place-items-center rounded-[14px] border border-white/10 bg-ink-850 text-brand-400">
+              <span className="grid size-[52px] place-items-center rounded-[4px] border border-white/10 bg-ink-850 text-brand-400">
                 <n.icon className="size-5" />
               </span>
               <span className="mt-3 text-sm font-semibold">{n.t}</span>
@@ -353,7 +353,7 @@ function Closing({ projects }: { projects: Project[] }) {
       <div className="relative hidden min-h-[360px] lg:block">
         <div className="absolute inset-0 grid -rotate-[4deg] scale-110 grid-cols-4 gap-3 p-6 [mask-image:linear-gradient(90deg,transparent,black_30%)]">
           {tiles.map((p, i) => (
-            <a key={p.slug} href={href.project(p.slug)} className={`overflow-hidden rounded-[14px] border border-brand-400/20 transition hover:border-brand-400/60 ${i % 2 ? 'translate-y-6' : ''}`}>
+            <a key={p.slug} href={href.project(p.slug)} className={`overflow-hidden rounded-[4px] border border-brand-400/20 transition hover:border-brand-400/60 ${i % 2 ? 'translate-y-6' : ''}`}>
               <PixelCover seed={p.slug} px={110} className="aspect-square" />
             </a>
           ))}
@@ -399,7 +399,7 @@ export function Home() {
       <Hero stats={stats.data} feed={releases} projects={trending.data?.items ?? []} />
       {stats.error && (
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="rounded-[16px] border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">{stats.error}. Switch networks from the app, or check back soon.</div>
+          <div className="rounded-[4px] border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">{stats.error}. Switch networks from the app, or check back soon.</div>
         </div>
       )}
       <div className="relative z-10 mx-auto -mt-4 max-w-6xl px-4 sm:px-6">
