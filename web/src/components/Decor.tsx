@@ -5,18 +5,56 @@ import { href } from '../lib/router'
 import type { Release } from '../lib/types'
 import { PixelAvatar } from './Pixel'
 
-// SectionHead: numbered eyebrow, two-tone display title, description on the right.
-export function SectionHead({ n, kicker, title, accent, body, id }: { n?: string; kicker: string; title: string; accent?: string; body?: ReactNode; id?: string }) {
+// SectionHead: numbered eyebrow with a running count, two-tone display title,
+// the description on the right and a row of key facts under it.
+export function SectionHead({
+  n,
+  of,
+  kicker,
+  title,
+  accent,
+  body,
+  facts,
+  id,
+}: {
+  n?: string
+  of?: string
+  kicker: string
+  title: string
+  accent?: string
+  body?: ReactNode
+  facts?: string[]
+  id?: string
+}) {
   return (
     <div id={id} className="scroll-mt-24">
-      <div className="eyebrow rule">
-        {n ? `${n} · ${kicker}` : kicker}
+      <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.22em] text-ink-100 uppercase">
+        <span className="size-2 rounded-[2px] bg-brand-400 shadow-[0_0_10px_rgb(27_225_255/0.8)]" />
+        <span>{n ? `${n} · ${kicker}` : kicker}</span>
+        <span className="h-px flex-1 bg-gradient-to-r from-white/20 via-white/10 to-transparent" />
+        {n && of && (
+          <span className="text-ink-400">
+            <span className="text-brand-300">{n}</span> / {of}
+          </span>
+        )}
       </div>
-      <div className="mt-6 grid items-end gap-6 lg:grid-cols-[1.25fr_1fr]">
+      <div className="mt-7 grid items-end gap-6 lg:grid-cols-[1.25fr_1fr]">
         <h2 className="display text-[clamp(2.2rem,5vw,3.4rem)]">
           {title} {accent && <span className="hl">{accent}</span>}
         </h2>
-        {body && <p className="max-w-lg pb-1 text-[16px] leading-relaxed text-ink-300">{body}</p>}
+        <div className="pb-1">
+          {body && <p className="max-w-lg text-[16px] leading-relaxed text-ink-300">{body}</p>}
+          {facts && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {facts.map((f) => (
+                <span key={f} className="flex items-center gap-2 rounded-[8px] border border-white/[0.1] bg-ink-950/70 px-2.5 py-1 font-mono text-[11px] text-ink-200 backdrop-blur">
+                  <span className="size-1 rotate-45 bg-brand-400" />
+                  {f}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

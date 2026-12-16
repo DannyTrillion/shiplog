@@ -6,7 +6,7 @@ import { GAS_FEE, GAS_WANTED } from '../lib/config'
 import { KIND_STYLE, short } from '../lib/format'
 import { Markdown } from '../lib/markdown'
 import { href } from '../lib/router'
-import { LiveDot } from './Decor'
+import { ConsoleBar, StageGlow, StatusChip } from './Console'
 import { PixelAvatar } from './Pixel'
 import { bumps, TEMPLATE } from './ShipComposer'
 import { KindBadge } from './ui'
@@ -215,30 +215,21 @@ export function ShipConsole() {
 
   return (
     <div className="stage">
-      <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/50 to-transparent" />
-
-      {/* Console bar: path, live chain head. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/[0.07] px-5 py-3.5">
-        <div className="flex gap-1.5">
-          <span className="size-2.5 rounded-full bg-white/15" />
-          <span className="size-2.5 rounded-full bg-white/15" />
-          <span className="size-2.5 rounded-full bg-brand-400" />
-        </div>
-        <span className="font-mono text-[12px] text-ink-300">
-          shiplog<span className="text-ink-400">://</span>compose<span className="text-ink-400">/</span>
-          <span className="text-brand-300">{SLUG}</span>
-        </span>
-        <div className="ml-auto flex items-center gap-2 font-mono text-[11.5px]">
-          <span className="flex items-center gap-2 rounded-[8px] border border-white/[0.08] bg-ink-950/70 px-2.5 py-1">
-            <LiveDot />
-            <span className="text-ink-200">{net.chainId}</span>
-          </span>
-          <span className="rounded-[8px] border border-white/[0.08] bg-ink-950/70 px-2.5 py-1 text-ink-300 tabular-nums max-sm:hidden">
-            block <span className="text-ink-100">{head ? `#${head.height.toLocaleString('en-US')}` : '…'}</span>
-          </span>
-          <span className="rounded-[8px] border border-white/[0.08] bg-ink-950/70 px-2.5 py-1 text-ink-300 tabular-nums max-md:hidden">{utc} UTC</span>
-        </div>
-      </div>
+      <StageGlow />
+      <ConsoleBar
+        path={`shiplog://compose/${SLUG}`}
+        right={
+          <>
+            <StatusChip live>
+              <span className="text-ink-200">{net.chainId}</span>
+            </StatusChip>
+            <StatusChip className="max-sm:hidden">
+              block <span className="text-ink-100">{head ? `#${head.height.toLocaleString('en-US')}` : '…'}</span>
+            </StatusChip>
+            <StatusChip className="max-md:hidden">{utc} UTC</StatusChip>
+          </>
+        }
+      />
 
       <div className="grid gap-2.5 p-2.5 lg:grid-cols-[1fr_1.08fr]">
         {/* Composer */}
