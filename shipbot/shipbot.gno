@@ -20,9 +20,9 @@ var admin address // the deployer
 func init(cur realm) {
 	admin = cur.Previous().Address()
 	shiplog.Register(cross(cur), slug, "Shipbot",
-		"Example realm that posts its own releases to Shiplog from code", "")
-	shiplog.Ship(cross(cur), slug, "v1.0.0", "Shipbot deployed",
-		"This release was posted by the realm's own init(), not by a person.")
+		"Example realm that posts its own releases to Shiplog from code", "", "tools")
+	shiplog.Ship(cross(cur), slug, "v1.0.0", "launch", "Shipbot deployed",
+		"This release was posted by the realm's own init(), not by a person.", "")
 }
 
 // Announce posts a release from this realm's code. Admin only.
@@ -30,7 +30,7 @@ func Announce(cur realm, version, title, notes string) int {
 	if cur.Previous().Address() != admin {
 		panic("shipbot: only the admin can announce")
 	}
-	return shiplog.Ship(cross(cur), slug, version, title, notes)
+	return shiplog.Ship(cross(cur), slug, version, "feature", title, notes, "")
 }
 
 // Render shows the latest release, read back from Shiplog.

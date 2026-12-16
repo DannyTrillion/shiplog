@@ -1,9 +1,10 @@
 // Package shiplog is a public, on-chain changelog for everything built on
 // Gno.land.
 //
-// A project is a named log of releases. Anyone can register a project and
-// post releases to it ("ship"), follow other projects, and cheer releases.
-// Each project page shows a shipping heatmap and its weekly streak.
+// A project is a named log of releases. Anyone can register a project, post
+// releases to it ("ship"), keep a public roadmap, follow other projects,
+// react to releases and tip their builders in GNOT. Builders earn
+// achievements for shipping often.
 //
 // Realms can use Shiplog directly. When a realm calls Register, the project
 // belongs to that realm, and only that realm's code can post to it. Its
@@ -11,13 +12,15 @@
 // itself, not from someone claiming to speak for it. One line in a realm's
 // init() is enough for every new deployment to announce itself:
 //
-//	shiplog.Register(cross(cur), "myapp", "My App", "What it does", "https://...")
-//	shiplog.Ship(cross(cur), "myapp", "v1.0.0", "First release", "Notes...")
+//	shiplog.Register(cross(cur), "myapp", "My App", "What it does", "https://...", "tools")
+//	shiplog.Ship(cross(cur), "myapp", "v1.0.0", "launch", "First release", "Notes...", "")
 package shiplog
 
 import (
 	"chain"
+	"chain/banker"
 	"chain/runtime"
+	"chain/runtime/unsafe"
 	"strconv"
 	"strings"
 	"time"
@@ -35,22 +38,55 @@ const (
 	maxLinkLen     = 200
 	maxVersionLen  = 24
 	maxTitleLen    = 100
-	maxNotesLen    = 1500
+	maxNotesLen    = 2000
 	maxMaintainers = 10
 	maxFollows     = 200
+	maxRoadmap     = 50
+	maxItemLen     = 120
 )
+
+// categories a project can belong to.
+var categories = []string{"defi", "gaming", "social", "tools", "infra", "ai", "dao", "nft", "other"}
+
+// kinds of release.
+var kinds = []string{"launch", "feature", "improvement", "fix", "security", "breaking"}
+
+// reactionKinds people can leave on a release, in display order.
+var reactionKinds = []string{"rocket", "fire", "clap", "heart", "eyes"}
 
 // Release is one shipped update of a project.
 type Release struct {
 	N         int     // 1-based number within the project
 	Version   string  // e.g. "v1.2.0"
+	Kind      string  // one of kinds
 	Title     string  // one-line summary
 	Notes     string  // longer description (markdown, sanitized on render)
+	Link      string  // optional commit, PR or release URL
 	Author    address // who posted it (user or realm address)
 	RealmPath string  // set when the release was posted by realm code
 	At        time.Time
 	Height    int64
-	Cheers    int
+	Reactions [5]int // counts, in the order of reactionKinds
+	Tips      int64  // ugnot tipped on this release
+}
+
+// TotalReactions sums every reaction on the release.
+func (r Release) TotalReactions() int {
+	n := 0
+	for _, c := range r.Reactions {
+		n += c
+	}
+	return n
+}
+
+// RoadmapItem is something a project plans to ship.
+type RoadmapItem struct {
+	ID        int
+	Title     string
+	Created   time.Time
+	Done      bool
+	ShippedIn int // release number that delivered it, 0 if none
+	DoneAt    time.Time
 }
 
 // Project is a named log of releases.
@@ -59,6 +95,7 @@ type Project struct {
 	Name      string
 	Tagline   string
 	Link      string
+	Category  string
 	Owner     address
 	RealmPath string // set when the owner is a realm: posts come from its code
 	Created   time.Time
@@ -66,8 +103,22 @@ type Project struct {
 	maintainers *avl.Tree // address string -> true
 	releases    *avl.Tree // padded release number -> *Release
 	days        *avl.Tree // padded unix day -> int (releases that day)
+	roadmap     *avl.Tree // padded item id -> *RoadmapItem
+	roadmapSeq  int
 	followers   int
-	cheers      int
+	reactions   int
+	tips        int64
+	bestStreak  int
+}
+
+// Builder holds what an address has done on Shiplog.
+type Builder struct {
+	Joined     int   // 1 for the first builder, 2 for the next...
+	Shipped    int   // releases posted
+	Reactions  int   // reactions received on projects they own
+	Received   int64 // ugnot tipped to them
+	Given      int64 // ugnot they tipped others
+	BestStreak int   // best weekly streak of a project they shipped to
 }
 
 // feedEntry points at a release from the global feed.
@@ -80,13 +131,14 @@ var (
 	projects  = avl.NewTree() // slug -> *Project
 	byOwner   = avl.NewTree() // "owner/slug" -> true
 	follows   = avl.NewTree() // "follower/slug" -> true
-	cheered   = avl.NewTree() // "slug/n/address" -> true
+	reacted   = avl.NewTree() // "slug/n/address/reaction" -> true
 	feed      = avl.NewTree() // seqid -> feedEntry (all releases, oldest first)
 	globalDay = avl.NewTree() // padded unix day -> int (all projects)
-	builders  = avl.NewTree() // address -> int (releases shipped by that address)
+	builders  = avl.NewTree() // address -> *Builder
 	feedID    seqid.ID
 
-	totalCheers int
+	totalReactions int
+	totalTips      int64
 )
 
 // ---- Public API: projects ----
@@ -95,50 +147,47 @@ var (
 //
 // When the caller is a realm (a cross-call from code), the project belongs to
 // that realm and its releases are marked realm-verified.
-func Register(cur realm, slug, name, tagline, link string) {
+func Register(cur realm, slug, name, tagline, link, category string) {
 	caller := cur.Previous()
 	slug = strings.TrimSpace(slug)
 	mustValidSlug(slug)
 	if projects.Has(slug) {
 		panic("shiplog: project " + slug + " already exists")
 	}
-	name = mustText("name", name, 1, maxNameLen)
-	tagline = mustText("tagline", tagline, 0, maxTaglineLen)
-	link = mustLink(link)
-
 	p := &Project{
 		Slug:        slug,
-		Name:        name,
-		Tagline:     tagline,
-		Link:        link,
+		Name:        mustText("name", name, 1, maxNameLen),
+		Tagline:     mustText("tagline", tagline, 0, maxTaglineLen),
+		Link:        mustLink(link),
+		Category:    mustCategory(category),
 		Owner:       caller.Address(),
 		RealmPath:   realmPathOf(caller.IsUser(), caller.PkgPath()),
 		Created:     time.Now(),
 		maintainers: avl.NewTree(),
 		releases:    avl.NewTree(),
 		days:        avl.NewTree(),
+		roadmap:     avl.NewTree(),
 	}
 	projects.Set(slug, p)
 	byOwner.Set(p.Owner.String()+"/"+slug, true)
-	if !builders.Has(p.Owner.String()) {
-		builders.Set(p.Owner.String(), 0)
-	}
+	builderOf(p.Owner)
 
-	chain.Emit("ProjectRegistered", "slug", slug, "owner", p.Owner.String(), "realm", p.RealmPath)
+	chain.Emit("ProjectRegistered", "slug", slug, "owner", p.Owner.String(), "realm", p.RealmPath, "category", p.Category)
 }
 
-// UpdateProject changes a project's name, tagline and link. Owner only.
-func UpdateProject(cur realm, slug, name, tagline, link string) {
+// UpdateProject changes a project's details. Owner only.
+func UpdateProject(cur realm, slug, name, tagline, link, category string) {
 	p := mustOwned(slug, cur.Previous().Address())
 	p.Name = mustText("name", name, 1, maxNameLen)
 	p.Tagline = mustText("tagline", tagline, 0, maxTaglineLen)
 	p.Link = mustLink(link)
+	p.Category = mustCategory(category)
 	chain.Emit("ProjectUpdated", "slug", slug)
 }
 
-// AddMaintainer lets another address post releases to a project. The
-// address can be a person or a realm, so a user-owned project can also take
-// automated posts from the project's own realm. Owner only.
+// AddMaintainer lets another address post releases and edit the roadmap.
+// The address can be a person or a realm, so a user-owned project can also
+// take automated posts from the project's own realm. Owner only.
 func AddMaintainer(cur realm, slug string, addr address) {
 	p := mustOwned(slug, cur.Previous().Address())
 	if !addr.IsValid() {
@@ -174,37 +223,40 @@ func TransferOwnership(cur realm, slug string, newOwner address) {
 	p.RealmPath = "" // a realm path can only be claimed by the realm itself
 	p.maintainers.Remove(newOwner.String())
 	byOwner.Set(newOwner.String()+"/"+slug, true)
+	builderOf(newOwner)
 	chain.Emit("OwnershipTransferred", "slug", slug, "from", old.String(), "to", newOwner.String())
 }
 
 // ---- Public API: releases ----
 
 // Ship posts a new release to a project. Owner or maintainers only.
-// It returns the release number.
-func Ship(cur realm, slug, version, title, notes string) int {
+// kind is one of kinds ("" means "feature"); link is an optional commit,
+// pull request or release URL. It returns the release number.
+func Ship(cur realm, slug, version, kind, title, notes, link string) int {
 	caller := cur.Previous()
-	p := mustProject(slug)
 	addr := caller.Address()
-	if addr != p.Owner && !p.maintainers.Has(addr.String()) {
-		panic("shiplog: only the owner or a maintainer can ship to " + slug)
-	}
+	p := mustCanPost(slug, addr)
 
 	version = strings.TrimSpace(version)
 	if version == "" || len(version) > maxVersionLen || strings.ContainsAny(version, " \t\r\n") {
 		panic("shiplog: version must be 1-" + strconv.Itoa(maxVersionLen) + " characters, no spaces")
 	}
+	kind = mustKind(kind)
 	title = mustText("title", title, 1, maxTitleLen)
 	if len(notes) > maxNotesLen {
 		panic("shiplog: notes must be at most " + strconv.Itoa(maxNotesLen) + " bytes")
 	}
+	link = mustLink(link)
 
 	now := time.Now()
 	n := p.releases.Size() + 1
 	r := &Release{
 		N:         n,
 		Version:   version,
+		Kind:      kind,
 		Title:     title,
 		Notes:     strings.TrimSpace(notes),
+		Link:      link,
 		Author:    addr,
 		RealmPath: realmPathOf(caller.IsUser(), caller.PkgPath()),
 		At:        now,
@@ -215,39 +267,138 @@ func Ship(cur realm, slug, version, title, notes string) int {
 	day := padInt(int(now.Unix() / 86400))
 	bump(p.days, day)
 	bump(globalDay, day)
-	bump(builders, addr.String())
 	feed.Set(feedID.Next().String(), feedEntry{slug: slug, n: n})
+
+	streak := p.weekStreak(now)
+	if streak > p.bestStreak {
+		p.bestStreak = streak
+	}
+	b := builderOf(addr)
+	b.Shipped++
+	if streak > b.BestStreak {
+		b.BestStreak = streak
+	}
 
 	chain.Emit("Shipped",
 		"slug", slug,
 		"n", strconv.Itoa(n),
 		"version", version,
+		"kind", kind,
 		"author", addr.String(),
 		"realm", r.RealmPath,
 	)
 	return n
 }
 
+// ---- Public API: roadmap ----
+
+// AddRoadmapItem adds a planned item to a project's public roadmap.
+// Owner or maintainers only. It returns the item's id.
+func AddRoadmapItem(cur realm, slug, title string) int {
+	p := mustCanPost(slug, cur.Previous().Address())
+	title = mustText("roadmap item", title, 1, maxItemLen)
+	if p.roadmap.Size() >= maxRoadmap {
+		panic("shiplog: roadmap is full; remove an item first")
+	}
+	p.roadmapSeq++
+	item := &RoadmapItem{ID: p.roadmapSeq, Title: title, Created: time.Now()}
+	p.roadmap.Set(padInt(item.ID), item)
+	chain.Emit("RoadmapItemAdded", "slug", slug, "id", strconv.Itoa(item.ID))
+	return item.ID
+}
+
+// CompleteRoadmapItem marks a roadmap item as shipped, optionally linking the
+// release that delivered it (release 0 links none). Owner or maintainers only.
+func CompleteRoadmapItem(cur realm, slug string, id, release int) {
+	p := mustCanPost(slug, cur.Previous().Address())
+	item := mustRoadmapItem(p, id)
+	if release != 0 {
+		mustRelease(p, release)
+	}
+	item.Done = true
+	item.ShippedIn = release
+	item.DoneAt = time.Now()
+	chain.Emit("RoadmapItemDone", "slug", slug, "id", strconv.Itoa(id), "release", strconv.Itoa(release))
+}
+
+// RemoveRoadmapItem deletes a roadmap item. Owner or maintainers only.
+func RemoveRoadmapItem(cur realm, slug string, id int) {
+	p := mustCanPost(slug, cur.Previous().Address())
+	mustRoadmapItem(p, id)
+	p.roadmap.Remove(padInt(id))
+	chain.Emit("RoadmapItemRemoved", "slug", slug, "id", strconv.Itoa(id))
+}
+
 // ---- Public API: social ----
 
-// Cheer adds the caller's cheer to a release. One cheer per address per
-// release; cheering your own release is allowed but not counted twice.
-func Cheer(cur realm, slug string, n int) {
+// React toggles the caller's reaction on a release: calling it again with
+// the same reaction removes it. reaction is one of reactionKinds.
+func React(cur realm, slug string, n int, reaction string) {
 	addr := cur.Previous().Address()
 	p := mustProject(slug)
 	r := mustRelease(p, n)
-	key := slug + "/" + strconv.Itoa(n) + "/" + addr.String()
-	if cheered.Has(key) {
-		panic("shiplog: you already cheered this release")
+	idx := mustReaction(reaction)
+	key := slug + "/" + strconv.Itoa(n) + "/" + addr.String() + "/" + reaction
+	owner := builderOf(p.Owner)
+	if reacted.Has(key) {
+		reacted.Remove(key)
+		r.Reactions[idx]--
+		p.reactions--
+		owner.Reactions--
+		totalReactions--
+		chain.Emit("Unreacted", "slug", slug, "n", strconv.Itoa(n), "reaction", reaction, "by", addr.String())
+		return
 	}
-	cheered.Set(key, true)
-	r.Cheers++
-	p.cheers++
-	totalCheers++
-	chain.Emit("Cheered", "slug", slug, "n", strconv.Itoa(n), "by", addr.String())
+	reacted.Set(key, true)
+	r.Reactions[idx]++
+	p.reactions++
+	owner.Reactions++
+	totalReactions++
+	chain.Emit("Reacted", "slug", slug, "n", strconv.Itoa(n), "reaction", reaction, "by", addr.String())
 }
 
-// Follow adds a project to the caller's feed at /u/{address}.
+// Tip sends the GNOT attached to the call straight to the project's owner.
+// n is the release being tipped, or 0 to tip the project as a whole.
+// Shiplog keeps nothing: the coins pass through to the owner in the same
+// transaction. Call it directly from a wallet with -send, e.g. 5000000ugnot.
+func Tip(cur realm, slug string, n int) {
+	// The two checks below work as a pair. OriginSend describes coins that
+	// actually reached this realm only when the caller is a direct user call
+	// (not a `maketx run` script or another realm), so both are required.
+	if !cur.Previous().IsUserCall() {
+		panic("shiplog: tip directly from your wallet")
+	}
+	sent := unsafe.OriginSend()
+	if len(sent) != 1 || sent[0].Denom != "ugnot" || sent[0].Amount <= 0 {
+		panic("shiplog: attach a GNOT amount to tip (ugnot only)")
+	}
+	amount := sent[0].Amount
+
+	p := mustProject(slug)
+	var r *Release
+	if n != 0 {
+		r = mustRelease(p, n)
+	}
+	from := cur.Previous().Address()
+	if from == p.Owner {
+		panic("shiplog: you can't tip your own project")
+	}
+
+	bk := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	bk.SendCoins(cur.Address(), p.Owner, chain.NewCoins(chain.NewCoin("ugnot", amount)))
+
+	if r != nil {
+		r.Tips += amount
+	}
+	p.tips += amount
+	totalTips += amount
+	builderOf(p.Owner).Received += amount
+	builderOf(from).Given += amount
+
+	chain.Emit("Tipped", "slug", slug, "n", strconv.Itoa(n), "amount", strconv.FormatInt(amount, 10), "from", from.String(), "to", p.Owner.String())
+}
+
+// Follow adds a project to the caller's feed.
 func Follow(cur realm, slug string) {
 	addr := cur.Previous().Address()
 	p := mustProject(slug)
@@ -277,11 +428,12 @@ func Unfollow(cur realm, slug string) {
 
 // ProjectInfo is a read-only copy of a project's public fields.
 type ProjectInfo struct {
-	Slug, Name, Tagline, Link, RealmPath string
-	Owner                                address
-	Releases, Followers, Cheers          int
-	WeekStreak                           int
-	LastShipped                          time.Time
+	Slug, Name, Tagline, Link, Category, RealmPath string
+	Owner                                          address
+	Releases, Followers, Reactions                 int
+	Tips                                           int64
+	WeekStreak, BestStreak                         int
+	Created, LastShipped                           time.Time
 }
 
 // GetProject returns a copy of a project's info.
@@ -290,7 +442,7 @@ func GetProject(slug string) (ProjectInfo, bool) {
 	if !ok {
 		return ProjectInfo{}, false
 	}
-	return p.info(), true
+	return p.info(time.Now()), true
 }
 
 // LatestRelease returns a copy of a project's newest release.
@@ -302,30 +454,39 @@ func LatestRelease(slug string) (Release, bool) {
 	return *p.release(p.releases.Size()), true
 }
 
+// GetBuilder returns a copy of an address's builder stats.
+func GetBuilder(addr address) (Builder, bool) {
+	b, ok := builders.Get(addr.String()).(*Builder)
+	if !ok {
+		return Builder{}, false
+	}
+	return *b, true
+}
+
+// ShippedBy returns how many releases an address has posted.
+func ShippedBy(addr address) int {
+	b, _ := GetBuilder(addr)
+	return b.Shipped
+}
+
 // IsFollowing reports whether addr follows a project.
 func IsFollowing(addr address, slug string) bool {
 	return follows.Has(addr.String() + "/" + slug)
 }
 
-// ShippedBy returns how many releases an address has posted.
-func ShippedBy(addr address) int {
-	n, _ := builders.Get(addr.String()).(int)
-	return n
-}
-
-// HasCheered reports whether addr cheered a release.
-func HasCheered(addr address, slug string, n int) bool {
-	return cheered.Has(slug + "/" + strconv.Itoa(n) + "/" + addr.String())
+// HasReacted reports whether addr left a reaction on a release.
+func HasReacted(addr address, slug string, n int, reaction string) bool {
+	return reacted.Has(slug + "/" + strconv.Itoa(n) + "/" + addr.String() + "/" + reaction)
 }
 
 // ---- Project helpers ----
 
-func (p *Project) info() ProjectInfo {
+func (p *Project) info(now time.Time) ProjectInfo {
 	pi := ProjectInfo{
-		Slug: p.Slug, Name: p.Name, Tagline: p.Tagline, Link: p.Link,
+		Slug: p.Slug, Name: p.Name, Tagline: p.Tagline, Link: p.Link, Category: p.Category,
 		RealmPath: p.RealmPath, Owner: p.Owner,
-		Releases: p.releases.Size(), Followers: p.followers, Cheers: p.cheers,
-		WeekStreak: p.weekStreak(time.Now()),
+		Releases: p.releases.Size(), Followers: p.followers, Reactions: p.reactions, Tips: p.tips,
+		WeekStreak: p.weekStreak(now), BestStreak: p.bestStreak, Created: p.Created,
 	}
 	if pi.Releases > 0 {
 		pi.LastShipped = p.release(pi.Releases).At
@@ -338,8 +499,8 @@ func (p *Project) release(n int) *Release {
 	return r
 }
 
-func (p *Project) isMaintainer(addr address) bool {
-	return p.maintainers.Has(addr.String())
+func (p *Project) canPost(addr address) bool {
+	return addr == p.Owner || p.maintainers.Has(addr.String())
 }
 
 // weekStreak counts consecutive weeks with at least one release, ending at
@@ -373,6 +534,16 @@ func weekOf(day int64) int64 {
 	return (day - 4) / 7
 }
 
+// builderOf returns the stats for an address, creating them on first use.
+func builderOf(addr address) *Builder {
+	if b, ok := builders.Get(addr.String()).(*Builder); ok {
+		return b
+	}
+	b := &Builder{Joined: builders.Size() + 1}
+	builders.Set(addr.String(), b)
+	return b
+}
+
 // ---- Validation helpers ----
 
 func mustProject(slug string) *Project {
@@ -391,12 +562,28 @@ func mustOwned(slug string, caller address) *Project {
 	return p
 }
 
+func mustCanPost(slug string, caller address) *Project {
+	p := mustProject(slug)
+	if !p.canPost(caller) {
+		panic("shiplog: only the owner or a maintainer can do this for " + slug)
+	}
+	return p
+}
+
 func mustRelease(p *Project, n int) *Release {
 	r := p.release(n)
 	if r == nil {
 		panic("shiplog: unknown release " + strconv.Itoa(n))
 	}
 	return r
+}
+
+func mustRoadmapItem(p *Project, id int) *RoadmapItem {
+	item, ok := p.roadmap.Get(padInt(id)).(*RoadmapItem)
+	if !ok {
+		panic("shiplog: unknown roadmap item " + strconv.Itoa(id))
+	}
+	return item
 }
 
 func mustValidSlug(slug string) {
@@ -441,10 +628,49 @@ func mustLink(link string) string {
 	if !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, "http://") {
 		panic("shiplog: link must start with https://")
 	}
-	if strings.ContainsAny(link, " \t\r\n<>\"") {
+	if strings.ContainsAny(link, " \t\r\n<>\"'`\\") {
 		panic("shiplog: link contains invalid characters")
 	}
 	return link
+}
+
+func mustCategory(c string) string {
+	c = strings.TrimSpace(strings.ToLower(c))
+	if c == "" {
+		return "other"
+	}
+	if indexOf(categories, c) < 0 {
+		panic("shiplog: category must be one of " + strings.Join(categories, ", "))
+	}
+	return c
+}
+
+func mustKind(k string) string {
+	k = strings.TrimSpace(strings.ToLower(k))
+	if k == "" {
+		return "feature"
+	}
+	if indexOf(kinds, k) < 0 {
+		panic("shiplog: kind must be one of " + strings.Join(kinds, ", "))
+	}
+	return k
+}
+
+func mustReaction(r string) int {
+	i := indexOf(reactionKinds, r)
+	if i < 0 {
+		panic("shiplog: reaction must be one of " + strings.Join(reactionKinds, ", "))
+	}
+	return i
+}
+
+func indexOf(list []string, s string) int {
+	for i, v := range list {
+		if v == s {
+			return i
+		}
+	}
+	return -1
 }
 
 // realmPathOf returns the caller's package path when the caller is deployed

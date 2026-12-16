@@ -104,10 +104,10 @@ func ago(t, now time.Time) string {
 }
 
 // leaderboard ranks projects by weekly streak, then releases, then followers.
-func leaderboard() []ProjectInfo {
+func leaderboard(now time.Time) []ProjectInfo {
 	var all byStreak
 	projects.IterateByOffset(0, maxScan, func(_ string, v any) bool {
-		all = append(all, v.(*Project).info())
+		all = append(all, v.(*Project).info(now))
 		return false
 	})
 	sort.Sort(all)
@@ -168,7 +168,7 @@ func releaseCard(p *Project, r *Release, now time.Time, o cardOpts) string {
 	var b strings.Builder
 	b.WriteString("<gno-frame>\n\n")
 
-	top := sanitize.InlineCode(r.Version)
+	top := kindLabel(r.Kind) + " &nbsp;" + sanitize.InlineCode(r.Version)
 	if o.showProject {
 		top = "**" + projectLink(p.Slug, p.Name) + "**" + realmBadge(r.RealmPath) + " &nbsp;" + top
 	}
@@ -186,7 +186,12 @@ func releaseCard(p *Project, r *Release, now time.Time, o cardOpts) string {
 		// Escape "<" too, so raw HTML stays text even on a gnoweb that renders it.
 		b.WriteString(sanitize.BlockquoteRich(strings.ReplaceAll(r.Notes, "<", "\\<")) + "\n\n")
 	}
-	b.WriteString(button(txlink.Call("Cheer", "slug", p.Slug, "n", strconv.Itoa(r.N)), "👏 Cheer · "+strconv.Itoa(r.Cheers), "outline") + "\n\n")
+	if r.Link != "" {
+		if link := sanitize.URL(r.Link); link != "" {
+			b.WriteString("<gno-icon name=\"link\" /> [Commit or changelog](" + link + ")\n\n")
+		}
+	}
+	b.WriteString(reactionBar(p, r) + "\n\n")
 	b.WriteString("</gno-frame>\n\n")
 	return b.String()
 }
@@ -199,7 +204,7 @@ func projectCard(p *Project, now time.Time) string {
 	if p.Tagline != "" {
 		b.WriteString(sanitize.InlineText(p.Tagline) + "\n\n")
 	}
-	line := plural(p.releases.Size(), "release") + " · " + plural(p.followers, "follower")
+	line := categoryLabel(p.Category) + " · " + plural(p.releases.Size(), "release") + " · " + plural(p.followers, "follower")
 	if s := p.weekStreak(now); s > 0 {
 		line += " · <gno-icon name=\"flame\" /> " + streakText(s)
 	}
@@ -264,4 +269,78 @@ func latestText(p *Project) string {
 		return "nothing yet"
 	}
 	return sanitize.InlineCode(p.release(n).Version)
+}
+
+// reactionEmoji matches reactionKinds.
+var reactionEmoji = []string{"🚀", "🔥", "👏", "❤️", "👀"}
+
+// reactionBar shows each reaction's count as a button that toggles it, and a
+// tip button when the release has an owner who can receive GNOT.
+func reactionBar(p *Project, r *Release) string {
+	var parts []string
+	for i, k := range reactionKinds {
+		label := reactionEmoji[i]
+		if r.Reactions[i] > 0 {
+			label += " " + strconv.Itoa(r.Reactions[i])
+		}
+		parts = append(parts, button(txlink.Call("React", "slug", p.Slug, "n", strconv.Itoa(r.N), "reaction", k), label, "outline"))
+	}
+	tip := "💸 Tip"
+	if r.Tips > 0 {
+		tip += " · " + gnotText(r.Tips)
+	}
+	parts = append(parts, button(txlink.Call("Tip", "slug", p.Slug, "n", strconv.Itoa(r.N)), tip, "outline"))
+	return strings.Join(parts, " ")
+}
+
+// kindLabel names a release type with an emoji.
+func kindLabel(kind string) string {
+	switch kind {
+	case "launch":
+		return "🎉 **Launch**"
+	case "feature":
+		return "✨ **Feature**"
+	case "improvement":
+		return "⚡ **Improvement**"
+	case "fix":
+		return "🛠️ **Fix**"
+	case "security":
+		return "🔒 **Security**"
+	case "breaking":
+		return "⚠️ **Breaking**"
+	}
+	return "**" + kind + "**"
+}
+
+// categoryLabel names a project category.
+func categoryLabel(c string) string {
+	switch c {
+	case "defi":
+		return "DeFi"
+	case "ai":
+		return "AI"
+	case "dao":
+		return "DAO"
+	case "nft":
+		return "NFT"
+	}
+	if c == "" {
+		return "Other"
+	}
+	return strings.ToUpper(c[:1]) + c[1:]
+}
+
+// gnotText formats an amount of ugnot as GNOT, with up to two decimals.
+func gnotText(ugnot int64) string {
+	whole := ugnot / 1000000
+	cents := (ugnot % 1000000) / 10000
+	s := strconv.FormatInt(whole, 10)
+	if cents > 0 {
+		c := strconv.FormatInt(cents, 10)
+		if cents < 10 {
+			c = "0" + c
+		}
+		s += "." + strings.TrimSuffix(c, "0")
+	}
+	return s + " GNOT"
 }
