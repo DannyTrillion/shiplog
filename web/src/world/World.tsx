@@ -500,7 +500,7 @@ function Shipyard({ seed, project, x, i, labels }: { seed: string; project?: Pro
   return (
     <group>
       <Model kit="industrial" name={b.name} position={[x, QY, -11.5]} scale={5} />
-      <Sign title={project?.name ?? seed} sub={project?.latest?.version ?? 'new'} w={7} h={1.6} position={[x, roof + 1.4, -9.2]} />
+      <Sign title={project?.name ?? 'Your project'} sub={project ? (project.latest?.version ?? 'new') : 'register to claim'} w={7} h={1.6} position={[x, roof + 1.4, -9.2]} />
       {[-2.8, 2.8].map((o) => (
         <mesh key={o} position={[x + o, roof + 0.3, -9.25]}>
           <boxGeometry args={[0.14, 1.0, 0.14]} />
