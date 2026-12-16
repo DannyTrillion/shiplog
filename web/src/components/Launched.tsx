@@ -18,7 +18,7 @@ export interface Launch {
 }
 
 // Confetti: a quiet shower of pixel squares, cyan and white.
-function Confetti() {
+export function Confetti() {
   const bits = useMemo(
     () =>
       Array.from({ length: 26 }, (_, i) => ({

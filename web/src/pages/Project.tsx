@@ -2,7 +2,8 @@ import { Bell, BellOff, CalendarDays, CheckCircle2, Circle, Coins, ExternalLink,
 import { useEffect, useState } from 'react'
 import { Glow, Metric, PanelHead } from '../components/Dash'
 import { isFresh, takeShipNext } from '../lib/fresh'
-import { EditProjectModal, ShipModal } from '../components/Forms'
+import { EditProjectModal } from '../components/Forms'
+import { ShipComposer } from '../components/ShipComposer'
 import { Heatmap } from '../components/Heatmap'
 import { ReleaseCard, ReleaseSkeleton } from '../components/Release'
 import { Page } from '../components/Shell'
@@ -277,7 +278,7 @@ export function ProjectPage({ slug }: { slug: string }) {
         </aside>
       </div>
 
-      <ShipModal open={shipping} onClose={() => setShipping(false)} project={p} />
+      <ShipComposer open={shipping} onClose={() => setShipping(false)} project={p} />
       <EditProjectModal open={editing} onClose={() => setEditing(false)} project={p} maintainers={d.maintainers} />
       <TipModal open={tipping} onClose={() => setTipping(false)} slug={p.slug} n={0} name={p.name} />
     </Page>
