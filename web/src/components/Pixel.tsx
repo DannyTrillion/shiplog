@@ -75,7 +75,7 @@ export function PixelSprite({ seed, px = 64, gap = 0.12, className = '' }: { see
 }
 
 // PixelAvatar: sprite on a tinted tile.
-export function PixelAvatar({ seed, size = 40, rounded = 'rounded-[4px]' }: { seed: string; size?: number; rounded?: string }) {
+export function PixelAvatar({ seed, size = 40, rounded = 'rounded-[12px]' }: { seed: string; size?: number; rounded?: string }) {
   const s = useMemo(() => sprite(seed), [seed])
   return (
     <div

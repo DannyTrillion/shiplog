@@ -68,16 +68,16 @@ export function ShipModal({ open, onClose, project }: { open: boolean; onClose()
           <div className="mb-1.5 flex items-center justify-between">
             <span className="label mb-0">Notes</span>
             <div className="flex gap-1 text-xs">
-              <button onClick={() => setPreview(false)} className={`inline-flex items-center gap-1 rounded-[3px] px-2 py-1 ${!preview ? 'bg-white/10 text-ink-100' : 'text-ink-400'}`}>
+              <button onClick={() => setPreview(false)} className={`inline-flex items-center gap-1 rounded-[8px] px-2 py-1 ${!preview ? 'bg-white/10 text-ink-100' : 'text-ink-400'}`}>
                 <PencilLine className="size-3" /> Write
               </button>
-              <button onClick={() => setPreview(true)} className={`inline-flex items-center gap-1 rounded-[3px] px-2 py-1 ${preview ? 'bg-white/10 text-ink-100' : 'text-ink-400'}`}>
+              <button onClick={() => setPreview(true)} className={`inline-flex items-center gap-1 rounded-[8px] px-2 py-1 ${preview ? 'bg-white/10 text-ink-100' : 'text-ink-400'}`}>
                 <Eye className="size-3" /> Preview
               </button>
             </div>
           </div>
           {preview ? (
-            <div className="min-h-[168px] rounded-[4px] border border-white/10 bg-ink-950/60 px-4 py-3">
+            <div className="min-h-[168px] rounded-[12px] border border-white/10 bg-ink-950/60 px-4 py-3">
               {notes ? <Markdown source={notes} /> : <span className="text-sm text-ink-400">Nothing to preview.</span>}
             </div>
           ) : (
@@ -175,12 +175,12 @@ function Team({ project, maintainers, onTransferred }: { project: Project; maint
       <Field label="Maintainers" hint="Maintainers can ship releases and edit the roadmap. Up to 10.">
         <div className="space-y-2">
           {maintainers.map((m) => (
-            <div key={m} className="flex items-center justify-between gap-2 rounded-[4px] border border-white/[0.06] px-3 py-2">
+            <div key={m} className="flex items-center justify-between gap-2 rounded-[12px] border border-white/[0.06] px-3 py-2">
               <span className="flex items-center gap-2 font-mono text-xs text-ink-300">
-                <Avatar seed={m} size={20} rounded="rounded-[3px]" /> {short(m)}
+                <Avatar seed={m} size={20} rounded="rounded-[8px]" /> {short(m)}
               </span>
               <button
-                className="rounded-[3px] p-1 text-ink-400 hover:bg-white/5 hover:text-rose-300 disabled:opacity-40"
+                className="rounded-[8px] p-1 text-ink-400 hover:bg-white/5 hover:text-rose-300 disabled:opacity-40"
                 title="Remove maintainer"
                 disabled={busy}
                 onClick={() => run('Maintainer removed', 'RemoveMaintainer', [project.slug, m])}

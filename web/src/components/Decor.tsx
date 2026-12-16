@@ -26,8 +26,8 @@ export function SectionHead({ n, kicker, title, accent, body, id }: { n?: string
 export function NextChip({ n, kicker, title, to, icon }: { n?: string; kicker: string; title: string; to: string; icon: ReactNode }) {
   return (
     <div className="flex justify-end">
-      <a href={to} className="brackets group flex items-center gap-3 rounded-[4px] border border-white/[0.08] bg-ink-850 py-2.5 pr-4 pl-2.5 transition hover:border-brand-400/30">
-        <span className="grid size-10 place-items-center rounded-[4px] bg-ink-950 text-brand-400 ring-1 ring-white/[0.08]">{icon}</span>
+      <a href={to} className="brackets group flex items-center gap-3 rounded-[12px] border border-white/[0.08] bg-ink-850 py-2.5 pr-4 pl-2.5 transition hover:border-brand-400/30">
+        <span className="grid size-10 place-items-center rounded-[12px] bg-ink-950 text-brand-400 ring-1 ring-white/[0.08]">{icon}</span>
         <span>
           <span className="block font-mono text-[10px] tracking-[0.2em] text-brand-400 uppercase">{n ? `${n} · ${kicker}` : kicker}</span>
           <span className="display-sm block text-[15px]">{title}</span>
@@ -51,9 +51,9 @@ export function Ticker({ releases, bleed = false, label = 'On-chain' }: { releas
           <a
             href={href.release(r.slug, r.n)}
             tabIndex={k === 'b' ? -1 : undefined}
-            className="group flex items-center gap-2.5 rounded-[4px] border border-white/[0.07] bg-white/[0.03] py-1.5 pr-3 pl-1.5 whitespace-nowrap transition hover:border-brand-400/45 hover:bg-brand-400/[0.06]"
+            className="group flex items-center gap-2.5 rounded-[12px] border border-white/[0.07] bg-white/[0.03] py-1.5 pr-3 pl-1.5 whitespace-nowrap transition hover:border-brand-400/45 hover:bg-brand-400/[0.06]"
           >
-            <PixelAvatar seed={r.slug} size={28} rounded="rounded-[3px]" />
+            <PixelAvatar seed={r.slug} size={28} rounded="rounded-[8px]" />
             <span className="text-[13px] font-semibold text-ink-100 group-hover:text-white">{r.projectName}</span>
             <span className="rounded-[2px] bg-brand-400/10 px-1.5 py-px font-mono text-[11px] text-brand-300 ring-1 ring-brand-400/25">{r.version}</span>
             <span className="font-mono text-[10px] tracking-[0.14em] text-ink-400 uppercase">
@@ -72,7 +72,7 @@ export function Ticker({ releases, bleed = false, label = 'On-chain' }: { releas
     </div>
   )
   return (
-    <div className={`relative overflow-hidden border-white/[0.08] bg-ink-950/75 backdrop-blur-xl ${bleed ? 'border-y' : 'rounded-[6px] border'}`}>
+    <div className={`relative overflow-hidden border-white/[0.08] bg-ink-950/75 backdrop-blur-xl ${bleed ? 'border-y' : 'rounded-[14px] border'}`}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/70 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       <div className="flex items-stretch">

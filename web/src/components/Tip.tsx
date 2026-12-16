@@ -37,7 +37,7 @@ export function TipModal({ open, onClose, slug, n, name, version }: { open: bool
           <button
             key={p}
             onClick={() => setAmount(String(p))}
-            className={`rounded-[4px] border py-2.5 font-mono text-sm font-semibold transition ${
+            className={`rounded-[12px] border py-2.5 font-mono text-sm font-semibold transition ${
               Number(amount) === p ? 'border-emerald-400/50 bg-emerald-400/10 text-emerald-200' : 'border-white/10 text-ink-200 hover:border-white/20'
             }`}
           >

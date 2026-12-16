@@ -164,7 +164,7 @@ function Tag({ anchor, lift, title, sub, to, live, maxDist = 150 }: { anchor: Re
       <div ref={label} className="opacity-0 transition-opacity duration-300">
         <a
           href={to}
-          className="flex -translate-x-1/2 -translate-y-full items-center gap-2 rounded-[4px] border border-white/15 bg-ink-950/80 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
+          className="flex -translate-x-1/2 -translate-y-full items-center gap-2 rounded-[12px] border border-white/15 bg-ink-950/80 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
         >
           <span className={`size-1.5 rounded-[1px] ${live ? 'animate-pulse bg-brand-400' : 'bg-white/60'}`} />
           <span className="text-[12px] font-semibold text-ink-100">{title}</span>

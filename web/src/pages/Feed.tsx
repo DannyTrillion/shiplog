@@ -19,7 +19,7 @@ export function Feed() {
     <Page>
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-[4px] bg-brand-400/10 text-brand-300">
+          <div className="grid size-11 place-items-center rounded-[12px] bg-brand-400/10 text-brand-300">
             <Radio className="size-5" />
           </div>
           <div>
@@ -29,7 +29,7 @@ export function Feed() {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-2">
-          <div className="flex rounded-[4px] border border-white/[0.07] bg-ink-900 p-1">
+          <div className="flex rounded-[12px] border border-white/[0.07] bg-ink-900 p-1">
             {(['all', 'following'] as const).map((s) => (
               <button
                 key={s}
@@ -37,7 +37,7 @@ export function Feed() {
                   if (s === 'following' && !address && !(await connect())) return
                   setScope(s)
                 }}
-                className={`rounded-[3px] px-3.5 py-1.5 text-xs font-semibold capitalize transition ${scope === s ? 'bg-white/10 text-ink-100' : 'text-ink-400 hover:text-ink-100'}`}
+                className={`rounded-[8px] px-3.5 py-1.5 text-xs font-semibold capitalize transition ${scope === s ? 'bg-white/10 text-ink-100' : 'text-ink-400 hover:text-ink-100'}`}
               >
                 {s === 'all' ? 'Everyone' : 'Following'}
               </button>

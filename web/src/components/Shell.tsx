@@ -34,7 +34,7 @@ function useOutside(open: boolean, close: () => void) {
 
 function Menu({ open, children, className = 'right-0' }: { open: boolean; children: ReactNode; className?: string }) {
   if (!open) return null
-  return <div className={`animate-fade-up absolute z-50 mt-2 w-60 overflow-hidden rounded-[4px] border border-white/10 bg-ink-850 p-1.5 shadow-2xl ${className}`}>{children}</div>
+  return <div className={`animate-fade-up absolute z-50 mt-2 w-60 overflow-hidden rounded-[12px] border border-white/10 bg-ink-850 p-1.5 shadow-2xl ${className}`}>{children}</div>
 }
 
 export function NetworkSwitch({ up, compact }: { up?: boolean; compact?: boolean }) {
@@ -65,7 +65,7 @@ export function NetworkSwitch({ up, compact }: { up?: boolean; compact?: boolean
               setNetwork(id)
               setOpen(false)
             }}
-            className={`flex w-full items-center justify-between rounded-[4px] px-3 py-2 text-left text-sm transition hover:bg-white/5 ${net.id === id ? 'text-ink-100' : 'text-ink-300'}`}
+            className={`flex w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-sm transition hover:bg-white/5 ${net.id === id ? 'text-ink-100' : 'text-ink-300'}`}
           >
             <span>
               {NETWORKS[id].label}
@@ -97,7 +97,7 @@ export function WalletButton() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} className="btn-ghost h-10 pr-3 pl-1.5">
-        <PixelAvatar seed={address} size={28} rounded="rounded-[3px]" />
+        <PixelAvatar seed={address} size={28} rounded="rounded-[8px]" />
         <span className="hidden font-mono text-xs sm:inline">{short(address)}</span>
       </button>
       <Menu open={open}>
@@ -105,10 +105,10 @@ export function WalletButton() {
           <div className="label mb-0">Balance · {net.label}</div>
           <div className="display-sm mt-1 text-xl tabular-nums">{balance === null ? '—' : `${gnot(balance)} GNOT`}</div>
         </div>
-        <a href={href.builder(address)} onClick={() => setOpen(false)} className="block rounded-[4px] px-3 py-2 text-sm text-ink-200 hover:bg-white/5">
+        <a href={href.builder(address)} onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2 text-sm text-ink-200 hover:bg-white/5">
           Your profile
         </a>
-        <a href={href.new()} onClick={() => setOpen(false)} className="block rounded-[4px] px-3 py-2 text-sm text-ink-200 hover:bg-white/5">
+        <a href={href.new()} onClick={() => setOpen(false)} className="block rounded-[12px] px-3 py-2 text-sm text-ink-200 hover:bg-white/5">
           Launch a project
         </a>
         <button
@@ -116,7 +116,7 @@ export function WalletButton() {
             disconnect()
             setOpen(false)
           }}
-          className="flex w-full items-center gap-2 rounded-[4px] px-3 py-2 text-left text-sm text-ink-400 hover:bg-white/5 hover:text-ink-100"
+          className="flex w-full items-center gap-2 rounded-[12px] px-3 py-2 text-left text-sm text-ink-400 hover:bg-white/5 hover:text-ink-100"
         >
           <LogOut className="size-4" /> Disconnect
         </button>
@@ -130,7 +130,7 @@ export function WalletButton() {
 export function LandingNav() {
   return (
     <div className="fixed inset-x-0 top-0 z-40 px-4 pt-4 sm:px-6">
-      <nav className="brackets mx-auto flex h-16 max-w-6xl items-center gap-3 rounded-[4px] border border-white/[0.08] bg-ink-950/70 px-3 pl-4 backdrop-blur-xl sm:gap-6">
+      <nav className="brackets mx-auto flex h-16 max-w-6xl items-center gap-3 rounded-[12px] border border-white/[0.08] bg-ink-950/70 px-3 pl-4 backdrop-blur-xl sm:gap-6">
         <Logo />
         <span className="hidden h-5 w-px bg-white/10 md:block" />
         <span className="hidden font-mono text-[11px] tracking-[0.16em] text-ink-400 uppercase md:block">The on-chain changelog</span>
@@ -165,7 +165,7 @@ function ShippingNow() {
   const items = feed.data?.items ?? []
   if (!items.length) return null
   return (
-    <div className="rounded-[4px] border border-brand-400/20 bg-brand-400/[0.035] p-3">
+    <div className="rounded-[12px] border border-brand-400/20 bg-brand-400/[0.035] p-3">
       <div className="mb-2 flex items-center justify-between px-1">
         <span className="flex items-center gap-2 text-[12px] font-semibold text-brand-300">
           <LiveDot /> Shipping now
@@ -176,8 +176,8 @@ function ShippingNow() {
       </div>
       <div className="space-y-1">
         {items.map((r) => (
-          <a key={`${r.slug}/${r.n}`} href={href.release(r.slug, r.n)} className="flex items-center gap-2.5 rounded-[4px] p-1.5 transition hover:bg-white/[0.04]">
-            <PixelAvatar seed={r.slug} size={34} rounded="rounded-[4px]" />
+          <a key={`${r.slug}/${r.n}`} href={href.release(r.slug, r.n)} className="flex items-center gap-2.5 rounded-[12px] p-1.5 transition hover:bg-white/[0.04]">
+            <PixelAvatar seed={r.slug} size={34} rounded="rounded-[12px]" />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold text-ink-100">{r.projectName}</span>
               <span className="block truncate text-[11.5px] text-ink-400">
@@ -203,8 +203,8 @@ function Sidebar({ route }: { route: Route }) {
         {items.map((n) => {
           const on = n.match.includes(route.name)
           return (
-            <a key={n.to} href={n.to} className={`flex items-center gap-3 rounded-[4px] px-2.5 py-2 text-[14.5px] font-medium transition ${on ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
-              <span className={`grid size-8 place-items-center rounded-[4px] ${on ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
+            <a key={n.to} href={n.to} className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${on ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
+              <span className={`grid size-8 place-items-center rounded-[12px] ${on ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
                 <n.icon className="size-[17px]" />
               </span>
               {n.label}
@@ -214,16 +214,16 @@ function Sidebar({ route }: { route: Route }) {
         {address && (
           <a
             href={href.builder(address)}
-            className={`flex items-center gap-3 rounded-[4px] px-2.5 py-2 text-[14.5px] font-medium transition ${route.name === 'builder' && route.addr === address ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}
+            className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${route.name === 'builder' && route.addr === address ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}
           >
-            <span className={`grid size-8 place-items-center rounded-[4px] ${route.name === 'builder' && route.addr === address ? 'bg-brand-400 text-ink-950' : ''}`}>
+            <span className={`grid size-8 place-items-center rounded-[12px] ${route.name === 'builder' && route.addr === address ? 'bg-brand-400 text-ink-950' : ''}`}>
               <UserRound className="size-[17px]" />
             </span>
             Your profile
           </a>
         )}
-        <a href={href.new()} className={`flex items-center gap-3 rounded-[4px] px-2.5 py-2 text-[14.5px] font-medium transition ${route.name === 'new' ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
-          <span className={`grid size-8 place-items-center rounded-[4px] ${route.name === 'new' ? 'bg-brand-400 text-ink-950' : ''}`}>
+        <a href={href.new()} className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${route.name === 'new' ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
+          <span className={`grid size-8 place-items-center rounded-[12px] ${route.name === 'new' ? 'bg-brand-400 text-ink-950' : ''}`}>
             <Plus className="size-[17px]" />
           </span>
           Launch a project
@@ -233,7 +233,7 @@ function Sidebar({ route }: { route: Route }) {
         <ShippingNow />
       </div>
       <div className="mt-auto space-y-2 border-t border-white/[0.06] p-3">
-        <a href={`${href.home()}`} className="flex items-center gap-3 rounded-[4px] px-2.5 py-2 text-sm text-ink-400 hover:text-ink-100">
+        <a href={`${href.home()}`} className="flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-sm text-ink-400 hover:text-ink-100">
           How it works
         </a>
       </div>
@@ -265,7 +265,7 @@ function SearchBar() {
     >
       <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-400" />
       <input ref={ref} className="input h-11 pr-10 pl-10" placeholder="Search projects and builders" value={q} onChange={(e) => setQ(e.target.value)} />
-      <kbd className="absolute top-1/2 right-3 -translate-y-1/2 rounded-[3px] border border-white/10 px-1.5 font-mono text-[11px] text-ink-400">/</kbd>
+      <kbd className="absolute top-1/2 right-3 -translate-y-1/2 rounded-[8px] border border-white/10 px-1.5 font-mono text-[11px] text-ink-400">/</kbd>
     </form>
   )
 }
@@ -290,11 +290,11 @@ export function AppFrame({ route, children }: { route: Route; children: ReactNod
           </div>
           <nav className="scrollbar-none flex gap-1 overflow-x-auto border-t border-white/[0.04] px-4 py-2 lg:hidden">
             {NAV.map((n) => (
-              <a key={n.to} href={n.to} className={`flex shrink-0 items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-sm font-medium ${n.match.includes(route.name) ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
+              <a key={n.to} href={n.to} className={`flex shrink-0 items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-sm font-medium ${n.match.includes(route.name) ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
                 <n.icon className="size-4" /> {n.label}
               </a>
             ))}
-            <a href={href.new()} className="shrink-0 rounded-[4px] px-3 py-1.5 text-sm font-medium text-brand-300">
+            <a href={href.new()} className="shrink-0 rounded-[12px] px-3 py-1.5 text-sm font-medium text-brand-300">
               + Launch
             </a>
           </nav>
@@ -334,7 +334,7 @@ export function Toasts() {
   return (
     <div className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
-        <div key={t.id} className="animate-fade-up pointer-events-auto flex gap-3 rounded-[4px] border border-white/10 bg-ink-850/95 p-4 shadow-2xl backdrop-blur">
+        <div key={t.id} className="animate-fade-up pointer-events-auto flex gap-3 rounded-[12px] border border-white/10 bg-ink-850/95 p-4 shadow-2xl backdrop-blur">
           <div className="pt-0.5">
             {t.kind === 'pending' && <Spinner className="size-5 text-brand-400" />}
             {t.kind === 'success' && <CheckCircle2 className="size-5 text-emerald-400" />}

@@ -93,31 +93,25 @@ body {
   background-size: 18px 18px;
 }
 
-/* Crop-mark corners around a box. */
+/* .brackets: crop-mark corners, retired with the rounded theme. */
 .brackets { position: relative; }
-.brackets::before,
-.brackets::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: rgb(27 225 255 / 0.7);
-  pointer-events: none;
-}
-.brackets::before { top: -7px; left: -7px; border-top: 1.5px solid; border-left: 1.5px solid; }
-.brackets::after { bottom: -7px; right: -7px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
 
 @utility panel {
-  @apply rounded-[6px] border border-white/[0.07] bg-ink-850;
+  @apply rounded-[18px] border border-white/[0.07] bg-ink-850;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 @utility stage {
-  @apply relative overflow-hidden rounded-[6px] border border-brand-400/15 bg-ink-950/72 backdrop-blur-xl;
+  @apply relative overflow-hidden rounded-[24px] border border-white/[0.09] bg-ink-950/72 backdrop-blur-2xl;
   pointer-events: auto;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 80px -40px rgb(0 0 0 / 0.8);
 }
 @utility card {
-  @apply rounded-[4px] border border-white/[0.07] bg-ink-850;
+  @apply rounded-[14px] border border-white/[0.07] bg-ink-850;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+/* A tile inside a stage. */
+@utility well {
+  @apply relative rounded-[18px] border border-white/[0.06] bg-white/[0.025] p-6 sm:p-8;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 @utility card-hover {
@@ -125,7 +119,7 @@ body {
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-4 py-2.5 text-sm font-semibold transition
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition
     disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400;
 }
 @utility btn-primary {
@@ -138,13 +132,13 @@ body {
 }
 
 @utility input {
-  @apply w-full rounded-[3px] border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 placeholder:text-ink-400
+  @apply w-full rounded-[10px] border border-white/10 bg-ink-950 px-3.5 py-2.5 text-sm text-ink-100 placeholder:text-ink-400
     outline-none transition focus:border-brand-400/60 focus:ring-4 focus:ring-brand-400/10;
 }
-@utility label { @apply mb-1.5 block font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-ink-400; }
+@utility label { @apply mb-2 block font-mono text-[10.5px] font-medium uppercase tracking-[0.18em] text-ink-300; }
 
 @utility pill {
-  @apply inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 text-[11px] font-semibold;
+  @apply inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-semibold;
 }
 
 /* Markdown notes. */
