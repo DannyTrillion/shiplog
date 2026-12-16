@@ -20,13 +20,13 @@ function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; proje
   return (
     <section ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col overflow-hidden">
       {/* Sky: deep night overhead, warm dusk at the horizon. */}
-      <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#07070a_0%,#120f0b_45%,#3a2608_78%,#5a3a08_100%)]" />
+      <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#070b14_0%,#0d1424_45%,#2b1a2c_78%,#5a2a1c_100%)]" />
       <div className="absolute -z-20 h-[520px] w-[900px] rounded-full bg-[radial-gradient(closest-side,rgb(255_190_70/0.28),transparent)] blur-2xl" style={{ left: '8%', top: '28%' }} />
       <div className="absolute inset-0 -z-10">
         <Suspense fallback={null}>{projects.length > 0 && <Harbor projects={projects} latest={latest} eventSource={ref} />}</Suspense>
       </div>
       {/* Legibility: shade behind the copy and fade into the page. */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(14_14_13/0.92)_0%,rgb(14_14_13/0.55)_38%,transparent_62%)]" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(7_11_20/0.9)_0%,rgb(7_11_20/0.5)_36%,transparent_62%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-950 to-transparent" />
 
       <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
@@ -256,7 +256,7 @@ function Backing({ release }: { release?: Release }) {
         <div className="label">Where a tip goes</div>
         <div className="relative mt-6 flex items-center justify-between">
           <div className="absolute inset-x-10 top-[26px] h-px bg-[repeating-linear-gradient(90deg,rgb(255_210_7/0.6)_0_6px,transparent_6px_12px)]" />
-          <div className="absolute top-[22px] left-10 size-2.5 rounded-[2px] bg-brand-400 shadow-[0_0_12px_#ffd207] [animation:tipflow_2.6s_ease-in-out_infinite]" />
+          <div className="absolute top-[22px] left-10 size-2.5 rounded-[2px] bg-brand-400 shadow-[0_0_12px_#ff5b1f] [animation:tipflow_2.6s_ease-in-out_infinite]" />
           {[
             { icon: Wallet, t: 'Your wallet', s: 'sends 5 GNOT' },
             { icon: ShieldCheck, t: 'Shiplog realm', s: 'keeps 0' },

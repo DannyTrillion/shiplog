@@ -1,21 +1,26 @@
-import { Html, Stars } from '@react-three/drei'
+import { Environment, Html, Sparkles, Stars } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { ToneMappingMode } from 'postprocessing'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import * as THREE from 'three'
-import { sprite } from './Pixel'
 import { href } from '../lib/router'
 import type { Project, Release } from '../lib/types'
+import { sprite } from './Pixel'
 
 // ---------------------------------------------------------------------------
-// Voxel helpers: every model is one InstancedMesh with per-voxel colors, so a
-// whole boat or the island is a single draw call.
+// A dusk harbor in voxels. Every model is a list of voxels drawn as one
+// InstancedMesh (one draw call), plus a second list of glowing voxels (lamps,
+// lit windows) drawn unlit and bright enough for the bloom pass to catch.
 // ---------------------------------------------------------------------------
 
-type Vox = { p: [number, number, number]; c: string; s?: number }
+type V3 = [number, number, number]
+type Vox = { p: V3; c: string }
+type Model = { solid: Vox[]; glow: Vox[] }
 
 const BOX = new THREE.BoxGeometry(1, 1, 1)
 
-function Voxels({ voxels, emissive, castShadow = true, receiveShadow = true }: { voxels: Vox[]; emissive?: string; castShadow?: boolean; receiveShadow?: boolean }) {
+function useInstances(voxels: Vox[]) {
   const ref = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
     const mesh = ref.current
@@ -23,8 +28,7 @@ function Voxels({ voxels, emissive, castShadow = true, receiveShadow = true }: {
     const m = new THREE.Matrix4()
     const c = new THREE.Color()
     voxels.forEach((v, i) => {
-      const s = v.s ?? 1
-      m.makeScale(s, s, s).setPosition(v.p[0], v.p[1], v.p[2])
+      m.makeTranslation(v.p[0], v.p[1], v.p[2])
       mesh.setMatrixAt(i, m)
       mesh.setColorAt(i, c.set(v.c))
     })
@@ -32,113 +36,431 @@ function Voxels({ voxels, emissive, castShadow = true, receiveShadow = true }: {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.computeBoundingSphere()
   }, [voxels])
+  return ref
+}
+
+function Solid({ voxels, shadows = true }: { voxels: Vox[]; shadows?: boolean }) {
+  const ref = useInstances(voxels)
+  if (!voxels.length) return null
   return (
-    <instancedMesh ref={ref} args={[BOX, undefined, voxels.length]} castShadow={castShadow} receiveShadow={receiveShadow}>
-      <meshStandardMaterial roughness={0.85} metalness={0.05} emissive={emissive ?? '#000'} emissiveIntensity={emissive ? 1.4 : 0} />
+    <instancedMesh ref={ref} args={[BOX, undefined, voxels.length]} castShadow={shadows} receiveShadow>
+      <meshStandardMaterial roughness={0.78} metalness={0.04} envMapIntensity={0.55} />
     </instancedMesh>
   )
 }
 
-// Small deterministic noise for terrain.
+function Glow({ voxels, intensity = 5 }: { voxels: Vox[]; intensity?: number }) {
+  const ref = useInstances(voxels)
+  const color = useMemo(() => new THREE.Color(intensity, intensity, intensity), [intensity])
+  if (!voxels.length) return null
+  return (
+    <instancedMesh ref={ref} args={[BOX, undefined, voxels.length]}>
+      <meshBasicMaterial color={color} toneMapped={false} />
+    </instancedMesh>
+  )
+}
+
+// A model at a voxel size. Children ride along in the model's voxel space.
+function VoxModel({ model, size, glow = 5, children, ...rest }: { model: Model; size: number; glow?: number; children?: React.ReactNode } & React.ComponentProps<'group'>) {
+  return (
+    <group {...rest}>
+      <group scale={size}>
+        <Solid voxels={model.solid} />
+        <Glow voxels={model.glow} intensity={glow} />
+        {children}
+      </group>
+    </group>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Palette: night sea, signal orange, lantern amber, lighthouse cream.
+// ---------------------------------------------------------------------------
+
+const C = {
+  cream: '#efe4d2',
+  signal: '#e2461b',
+  signalDark: '#b8370f',
+  iron: '#262a36',
+  ironDark: '#1b1e28',
+  wood: '#7a4e2c',
+  woodLight: '#8d5d36',
+  woodDark: '#4f3220',
+  lamp: '#ffd9a0',
+  lampHot: '#fff1d0',
+  window: '#ffb35e',
+}
+const STONE = ['#6a6473', '#5d5866', '#77707d', '#545060']
+const GRASS = ['#3d5a3b', '#45633f', '#34502f', '#4f6c44', '#3a5536']
+const SAND = ['#c9a27a', '#bf966d', '#d2ab83']
+
+// ---------------------------------------------------------------------------
+// Noise
+// ---------------------------------------------------------------------------
+
 function hash2(x: number, z: number) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
   return s - Math.floor(s)
 }
+function noise(x: number, z: number) {
+  const xi = Math.floor(x)
+  const zi = Math.floor(z)
+  const xf = x - xi
+  const zf = z - zi
+  const u = xf * xf * (3 - 2 * xf)
+  const v = zf * zf * (3 - 2 * zf)
+  const a = hash2(xi, zi)
+  const b = hash2(xi + 1, zi)
+  const c = hash2(xi, zi + 1)
+  const d = hash2(xi + 1, zi + 1)
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+}
+const fbm = (x: number, z: number) => noise(x, z) * 0.6 + noise(x * 2.1, z * 2.1) * 0.3 + noise(x * 4.3, z * 4.3) * 0.1
+const pick = <T,>(list: T[], r: number) => list[Math.floor(r * list.length) % list.length]
 
-const SAND = ['#e8b23a', '#dba22f', '#f0c24d', '#cf962a']
-const SAND_DARK = ['#a8741f', '#9a6a1c']
-const STONE = ['#efe6cf', '#e3d7b8', '#d8c9a4']
+// ---------------------------------------------------------------------------
+// Island (voxel 0.5): a rocky isle with a hill for the lighthouse.
+// ---------------------------------------------------------------------------
 
-function islandVoxels(): Vox[] {
-  const out: Vox[] = []
-  const R = 11
-  for (let x = -R; x <= R; x++) {
-    for (let z = -R; z <= R; z++) {
-      const d = Math.hypot(x, z * 1.15)
-      if (d > R + hash2(x, z) * 1.2) continue
-      const edge = R - d
-      const h = Math.max(0, Math.min(2, Math.floor(edge / 3.2 + hash2(z, x) * 0.6)))
-      for (let y = -1; y <= h; y++) {
-        const top = y === h
-        let c = top ? SAND[Math.floor(hash2(x * 3, z * 7) * SAND.length)] : SAND_DARK[(x + z + y) & 1]
-        // A paved plaza in the middle, in rings.
-        const pd = Math.hypot(x - 1, z + 1)
-        if (top && pd < 4.2 && h >= 1) c = STONE[Math.floor(pd + hash2(x, z) * 0.8) % STONE.length]
-        out.push({ p: [x, y, z], c })
+const ISLE = 0.5
+const HILL = { i: -7, k: -6 }
+
+function isleHeight(i: number, k: number) {
+  const d = Math.hypot(i * 0.92, k * 1.12) / 24
+  const n = fbm(i * 0.085 + 3.1, k * 0.085 + 7.3)
+  let e = (1 - d) * 6.5 + (n - 0.5) * 5
+  e += Math.exp(-((i - HILL.i) ** 2 + (k - HILL.k) ** 2) / 70) * 5.5
+  return e < 0.35 ? -3 : Math.floor(e)
+}
+
+function islandModel(): Model {
+  const solid: Vox[] = []
+  const N = 30
+  const hAt = (i: number, k: number) => (Math.abs(i) > N || Math.abs(k) > N ? -3 : isleHeight(i, k))
+  for (let i = -N; i <= N; i++) {
+    for (let k = -N; k <= N; k++) {
+      const h = hAt(i, k)
+      if (h < 0) continue
+      const low = Math.min(hAt(i + 1, k), hAt(i - 1, k), hAt(i, k + 1), hAt(i, k - 1))
+      const steep = h - low >= 2
+      const r = hash2(i * 3.7, k * 1.3)
+      for (let y = Math.max(-2, low); y <= h; y++) {
+        let c: string
+        if (y === h) c = h <= 0 ? pick(SAND, r) : steep ? pick(STONE, r) : h === 1 && r < 0.5 ? pick(SAND, r * 2) : pick(GRASS, r)
+        else if (y <= 0) c = '#3c3946'
+        else c = STONE[(y + Math.floor(fbm(i * 0.3, k * 0.3) * 4)) % STONE.length]
+        solid.push({ p: [i, y, k], c })
+      }
+      // Tufts of tall grass and the odd flower on gentle ground.
+      if (!steep && h >= 2 && r > 0.93) solid.push({ p: [i, h + 1, k], c: r > 0.985 ? '#e8a23c' : pick(GRASS, r * 7) })
+    }
+  }
+  return { solid, glow: [] }
+}
+
+// World-space height of the island's surface at x,z (or -1 for water).
+function groundY(x: number, z: number) {
+  const h = isleHeight(Math.round(x / ISLE), Math.round(z / ISLE))
+  return h < 0 ? -1 : (h + 0.5) * ISLE
+}
+
+// ---------------------------------------------------------------------------
+// Lighthouse (voxel 0.25), keeper's cottage, piers, crates.
+// ---------------------------------------------------------------------------
+
+function lighthouseModel(): Model & { lampY: number } {
+  const solid: Vox[] = []
+  const glow: Vox[] = []
+  const H = 54
+  const R = (y: number) => 6.6 - (y - 4) * 0.045
+  for (let y = 0; y < 4; y++)
+    for (let x = -9; x <= 9; x++)
+      for (let z = -9; z <= 9; z++) {
+        const d = Math.hypot(x, z)
+        if (d <= 8.6 && (d > 7.3 || y === 3)) solid.push({ p: [x, y, z], c: pick(STONE, hash2(x, z + y)) })
+      }
+  for (let y = 4; y <= H; y++) {
+    const r = R(y)
+    const band = Math.floor((y - 4) / 9) % 2 === 0 ? C.cream : C.signal
+    for (let x = -8; x <= 8; x++)
+      for (let z = -8; z <= 8; z++) {
+        const d = Math.hypot(x, z)
+        if (d > r || d <= r - 1.5) continue
+        const front = x + z > 0 && Math.abs(x - z) <= 1.5
+        if (front && y <= 11) solid.push({ p: [x, y, z], c: '#2b2230' })
+        else if (front && (y === 22 || y === 23 || y === 38 || y === 39)) glow.push({ p: [x, y, z], c: C.window })
+        else solid.push({ p: [x, y, z], c: band })
+      }
+  }
+  const rg = R(H) + 2.4
+  for (let x = -9; x <= 9; x++)
+    for (let z = -9; z <= 9; z++) {
+      const d = Math.hypot(x, z)
+      if (d <= rg) solid.push({ p: [x, H + 1, z], c: C.iron })
+      if (d <= rg && d > rg - 1) {
+        if ((x + z) % 2 === 0) solid.push({ p: [x, H + 2, z], c: C.ironDark })
+        solid.push({ p: [x, H + 3, z], c: C.ironDark })
       }
     }
+  for (let y = H + 2; y <= H + 9; y++)
+    for (let x = -4; x <= 4; x++)
+      for (let z = -4; z <= 4; z++) {
+        const d = Math.hypot(x, z)
+        if (d > 3.7) continue
+        if (d > 2.7) {
+          const post = Math.round(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 8) % 2 === 0 && d > 3.2
+          if (post || y === H + 2 || y === H + 9) solid.push({ p: [x, y, z], c: C.ironDark })
+          else glow.push({ p: [x, y, z], c: C.lamp })
+        } else if (d <= 1.2 && y >= H + 4 && y <= H + 7) glow.push({ p: [x, y, z], c: C.lampHot })
+      }
+  for (let j = 0; j < 5; j++) {
+    const rr = 4.6 - j * 1.05
+    for (let x = -5; x <= 5; x++)
+      for (let z = -5; z <= 5; z++) {
+        const d = Math.hypot(x, z)
+        if (d <= rr && (d > rr - 1.3 || j === 4)) solid.push({ p: [x, H + 10 + j, z], c: j === 0 ? C.signalDark : C.iron })
+      }
   }
-  // Plaza beacon ring.
-  for (let a = 0; a < 16; a++) {
-    const t = (a / 16) * Math.PI * 2
-    out.push({ p: [1 + Math.round(Math.cos(t) * 2), 3, -1 + Math.round(Math.sin(t) * 2)], c: '#ffd207', s: 0.5 })
-  }
-  return out
+  solid.push({ p: [0, H + 15, 0], c: C.signal }, { p: [0, H + 16, 0], c: C.signal })
+  return { solid, glow, lampY: H + 5.5 }
 }
 
-function lighthouseVoxels(): Vox[] {
-  const out: Vox[] = []
-  for (let y = 0; y < 9; y++) {
-    const stripe = Math.floor(y / 2) % 2 === 0 ? '#f2f0e9' : '#ffd207'
-    for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [-1, 1], [1, -1], [-1, -1]] as const) {
-      if (y > 5 && Math.abs(x) + Math.abs(z) > 1) continue
-      out.push({ p: [x, y, z], c: Math.abs(x) + Math.abs(z) === 2 ? '#3a352c' : stripe })
+function cottageModel(): Model {
+  const solid: Vox[] = []
+  const glow: Vox[] = []
+  const W = 8
+  const D = 5
+  const Hh = 9
+  for (let x = -W; x <= W; x++)
+    for (let z = -D; z <= D; z++)
+      for (let y = 0; y < Hh; y++) {
+        if (Math.abs(x) !== W && Math.abs(z) !== D && y > 0) continue
+        const win = z === D && y >= 3 && y <= 5 && ((x >= -6 && x <= -4) || (x >= 3 && x <= 5))
+        const sideWin = Math.abs(x) === W && y >= 3 && y <= 5 && Math.abs(z) <= 1
+        const door = z === D && x >= -1 && x <= 0 && y <= 5
+        if (win || sideWin) glow.push({ p: [x, y, z], c: C.window })
+        else solid.push({ p: [x, y, z], c: door ? '#5a3424' : y < 2 ? pick(STONE, hash2(x, y)) : (x + y) % 5 === 0 ? '#d6c7ad' : '#e0d2b8' })
+      }
+  for (let j = 0; j <= D + 1; j++) {
+    const y = Hh + j
+    for (let x = -W - 1; x <= W + 1; x++) {
+      const zz = D + 1 - j
+      for (const z of zz === 0 ? [0] : [-zz, zz]) solid.push({ p: [x, y, z], c: (x + j) % 2 ? '#8a3a24' : '#79321f' })
     }
+    for (const x of [-W, W]) for (let z = -(D - j); z <= D - j; z++) solid.push({ p: [x, y, z], c: '#e0d2b8' })
   }
-  // Gallery and cap.
-  for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) out.push({ p: [x, 9, z], c: '#2a2620' })
-  out.push({ p: [0, 11, 0], c: '#2a2620' })
-  return out
+  for (let y = Hh; y <= Hh + D + 4; y++) for (let x = W - 3; x <= W - 2; x++) for (let z = -3; z <= -2; z++) solid.push({ p: [x, y, z], c: pick(STONE, hash2(x * y, z)) })
+  return { solid, glow }
 }
 
-function boatVoxels(hue: number): Vox[] {
-  const out: Vox[] = []
-  const hull = `hsl(${hue} 35% 22%)`
-  const trim = '#ffd207'
-  const deck = '#8a6236'
-  // Hull: tapered at bow (+x) and stern.
-  for (let x = -3; x <= 3; x++) {
-    const w = x === 3 ? 0 : x === -3 || x === 2 ? 1 : 1
-    for (let z = -w; z <= w; z++) {
-      out.push({ p: [x, 0, z], c: hull })
-      out.push({ p: [x, 1, z], c: z === -w || z === w || x === -3 || x === 3 ? trim : deck })
-    }
+// A pier along +x, deck at y=0, with posts into the water and a lantern post at the end.
+function pierModel(len: number): Model {
+  const solid: Vox[] = []
+  const glow: Vox[] = []
+  for (let x = 0; x < len; x++) {
+    for (let z = -3; z <= 3; z++) solid.push({ p: [x, 0, z], c: x % 3 === 2 ? C.woodDark : (x + z) % 4 === 0 ? C.woodLight : C.wood })
+    if (x % 6 === 0 || x === len - 1) for (const z of [-4, 4]) for (let y = -7; y <= 1; y++) solid.push({ p: [x, y, z], c: C.woodDark })
   }
-  out.push({ p: [4, 1, 0], c: trim })
-  // Cabin.
-  for (let x = -3; x <= -2; x++) for (let z = -1; z <= 1; z++) out.push({ p: [x, 2, z], c: '#f2f0e9' })
-  out.push({ p: [-2, 3, 0], c: hull })
-  // Mast and a two-tone sail from the project's color.
-  for (let y = 2; y <= 8; y++) out.push({ p: [0, y, 0], c: '#5b4128', s: 0.6 })
-  const sail = `hsl(${hue} 90% 72%)`
-  const sail2 = `hsl(${hue} 85% 60%)`
-  for (let y = 3; y <= 7; y++) {
-    const len = 8 - y
-    for (let x = 1; x <= len; x++) out.push({ p: [x, y, 0], c: (x + y) % 3 === 0 ? sail2 : sail, s: 0.92 })
-  }
-  out.push({ p: [0, 9, 0], c: trim, s: 0.7 })
-  return out
+  for (let y = 1; y <= 9; y++) solid.push({ p: [len - 1, y, 3], c: C.ironDark })
+  solid.push({ p: [len - 1, 10, 3], c: C.iron }, { p: [len - 1, 12, 3], c: C.iron })
+  glow.push({ p: [len - 1, 11, 3], c: C.lamp })
+  return { solid, glow }
 }
 
-function crateVoxels(): Vox[] {
-  return [
-    { p: [0, 0, 0], c: '#7a4e25' },
-    { p: [1, 0, 0], c: '#86592b' },
-    { p: [0, 0, 1], c: '#86592b' },
-    { p: [0, 1, 0], c: '#7a4e25' },
-    { p: [0.5, 1.6, 0.5], c: '#ffd207', s: 0.6 },
-  ]
+function cargoModel(seed: number): Model {
+  const solid: Vox[] = []
+  const crate = (ox: number, oy: number, oz: number, s: number, c: string, edge: string) => {
+    for (let x = 0; x < s; x++)
+      for (let y = 0; y < s; y++)
+        for (let z = 0; z < s; z++) {
+          const e = [x === 0 || x === s - 1, y === 0 || y === s - 1, z === 0 || z === s - 1].filter(Boolean).length >= 2
+          solid.push({ p: [ox + x, oy + y, oz + z], c: e ? edge : c })
+        }
+  }
+  crate(0, 0, 0, 4, '#8d5d36', '#5a3a22')
+  crate(4, 0, 1, 4, '#a06a3c', '#5a3a22')
+  if (seed % 2) crate(1, 4, 1, 3, C.signal, C.signalDark)
+  // A barrel.
+  for (let y = 0; y < 5; y++)
+    for (let x = -2; x <= 2; x++)
+      for (let z = -2; z <= 2; z++) {
+        const d = Math.hypot(x, z)
+        if (d <= (y === 0 || y === 4 ? 1.6 : 2.1) && (d > 1 || y === 4)) solid.push({ p: [x - 4, y, z + 2], c: y === 1 || y === 3 ? C.ironDark : '#6b4529' })
+      }
+  return { solid, glow: [] }
 }
 
 // ---------------------------------------------------------------------------
-// Water: a field of voxel tiles that swell in waves.
+// Ships. The project's pixel creature is painted on the sails.
 // ---------------------------------------------------------------------------
 
-// Water: one big low-poly sheet whose vertices swell in waves, flat-shaded so
-// each facet catches the sunset differently.
+function shipModel(seed: string, big: boolean): Model {
+  const solid: Vox[] = []
+  const glow: Vox[] = []
+  const sp = sprite(seed)
+  const hue = sp.hue
+  const L = big ? 44 : 28
+  const W = big ? 13 : 9
+  const D = big ? 7 : 5
+  const hullDark = `hsl(${hue} 30% 16%)`
+  const hullMid = `hsl(${hue} 32% 24%)`
+  const half = L / 2
+  const widthAt = (x: number, y: number) => {
+    const t = x / half
+    const wb = (W / 2) * (t > 0 ? 1 - t ** 2.4 : 1 - 0.3 * (-t) ** 3)
+    return Math.round(wb * (0.5 + (0.5 * y) / D))
+  }
+  for (let x = -half; x <= half; x++) {
+    for (let y = 0; y <= D; y++) {
+      const zm = widthAt(x, y)
+      if (zm < 0) continue
+      for (let z = -zm; z <= zm; z++) {
+        const edge = Math.abs(z) === zm
+        if (y === D) solid.push({ p: [x, y, z], c: edge ? hullMid : x % 2 ? C.wood : C.woodLight })
+        else if (edge || y === 0 || x === -half || x === half) solid.push({ p: [x, y, z], c: y === D - 1 ? C.signal : y < D / 2 ? hullDark : hullMid })
+      }
+    }
+    const zd = widthAt(x, D)
+    if (zd >= 1) for (const z of [-zd, zd]) solid.push({ p: [x, D + 1, z], c: hullMid })
+  }
+  // Sterncastle with lit windows (big) or a small cabin (sloop).
+  const cx0 = -half
+  const cx1 = -half + (big ? 9 : 7)
+  const ch = big ? 5 : 3
+  for (let x = cx0; x <= cx1; x++) {
+    const zm = Math.max(1, widthAt(x, D) - (big ? 0 : 2))
+    for (let y = D + 1; y <= D + ch; y++)
+      for (let z = -zm; z <= zm; z++) {
+        const shell = x === cx0 || x === cx1 || Math.abs(z) === zm || y === D + ch
+        if (!shell) continue
+        const win = y >= D + 2 && y <= D + ch - 1 && ((x === cx0 && Math.abs(z) % 3 === 1) || (Math.abs(z) === zm && (x - cx0) % 3 === 1))
+        if (win) glow.push({ p: [x, y, z], c: C.window })
+        else solid.push({ p: [x, y, z], c: y === D + ch ? C.woodLight : hullMid })
+      }
+  }
+  glow.push({ p: [cx0 - 1, D + ch + 2, 0], c: C.lamp })
+  solid.push({ p: [cx0 - 1, D + ch + 1, 0], c: C.ironDark }, { p: [cx0 - 1, D + ch + 3, 0], c: C.ironDark })
+  // Bowsprit.
+  for (let i = 0; i < (big ? 11 : 7); i++) solid.push({ p: [half + i, D + 1 + Math.floor(i * 0.45), 0], c: C.woodDark })
+
+  const paint = (u: number, v: number, base: string) => {
+    // u,v in 0..1 over the sail; the sprite sits in the middle 70%.
+    const su = (u - 0.15) / 0.7
+    const sv = (v - 0.12) / 0.7
+    if (su < 0 || su >= 1 || sv < 0 || sv >= 1) return base
+    const cell = sp.cells[Math.floor(sv * sp.size) * sp.size + Math.floor(su * sp.size)]
+    return cell ?? base
+  }
+  const masts = big ? [Math.round(L * 0.16), -Math.round(L * 0.1)] : [Math.round(L * 0.08)]
+  masts.forEach((mx, mi) => {
+    const mh = big ? (mi === 0 ? 40 : 34) : 30
+    for (let y = D; y <= D + mh; y++) solid.push({ p: [mx, y, 0], c: C.woodDark })
+    glow.push({ p: [mx, D + mh + 1, 0], c: C.lamp })
+    if (big) {
+      // Square sails, billowing forward, with a yard on top.
+      const sw = mi === 0 ? 11 : 9
+      const sh = mi === 0 ? 22 : 18
+      const y0 = D + (mi === 0 ? 12 : 10)
+      for (let z = -sw - 1; z <= sw + 1; z++) solid.push({ p: [mx + 1, y0 + sh + 1, z], c: C.woodDark })
+      for (let yy = 0; yy <= sh; yy++)
+        for (let z = -sw; z <= sw; z++) {
+          const b = Math.round(3.2 * (1 - (z / sw) ** 2) * Math.sin((Math.PI * yy) / sh))
+          const c = mi === 0 ? paint((z + sw) / (2 * sw), 1 - yy / sh, C.cream) : (yy + Math.abs(z)) % 9 === 0 ? '#e2d6c2' : C.cream
+          solid.push({ p: [mx + 1 + b, y0 + yy, z], c })
+        }
+      // Pennant.
+      for (let i = 1; i <= 5; i++) for (let j = 0; j < (i < 4 ? 2 : 1); j++) solid.push({ p: [mx - i, D + mh - j, 0], c: C.signal })
+    } else {
+      // Fore-and-aft mainsail with a gentle belly.
+      const sl = 15
+      const sh = 24
+      for (let yy = 0; yy <= sh; yy++) {
+        const w = Math.round(sl * (1 - yy / sh))
+        for (let xx = 0; xx <= w; xx++) {
+          const b = Math.round(1.6 * Math.sin((Math.PI * xx) / Math.max(w, 1)))
+          solid.push({ p: [mx - 1 - xx, D + 3 + yy, b], c: paint(1 - xx / sl, 1 - yy / sh, C.cream) })
+        }
+      }
+      for (let xx = 0; xx <= sl + 1; xx++) solid.push({ p: [mx - 1 - xx, D + 2, 0], c: C.woodDark })
+      // Jib.
+      for (let yy = 0; yy <= 16; yy++) for (let xx = 0; xx <= Math.round(8 * (1 - yy / 16)); xx++) solid.push({ p: [mx + 2 + xx, D + 2 + yy, 0], c: '#e2d6c2' })
+    }
+  })
+  return { solid, glow }
+}
+
+// ---------------------------------------------------------------------------
+// Sky, water, light
+// ---------------------------------------------------------------------------
+
+const CAM = new THREE.Vector3(64, 26, 72)
+const LOOK0 = new THREE.Vector3(-2, 5, -4)
+const UP = new THREE.Vector3(0, 1, 0)
+const FWD = LOOK0.clone().sub(CAM).normalize()
+const RIGHT = FWD.clone().cross(UP).normalize()
+// On wide screens, look a little left of the island so it sits right of the
+// headline. On narrow ones, centre it.
+function lookFor(aspect: number) {
+  const k = THREE.MathUtils.clamp((aspect - 0.9) / 0.8, 0, 1)
+  return LOOK0.clone().addScaledVector(RIGHT, -17 * k).addScaledVector(UP, 13 * (1 - k))
+}
+// The sun sets behind the island, a little to its right.
+const SUN = CAM.clone().addScaledVector(FWD.clone().setY(0).normalize(), 260).addScaledVector(RIGHT, 30).setY(20)
+const SUN_DIR = SUN.clone().normalize()
+
+const SKY_VERT = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = p.xyww;
+}`
+const SKY_FRAG = /* glsl */ `
+uniform vec3 uZenith; uniform vec3 uMid; uniform vec3 uHorizon; uniform vec3 uGlow; uniform vec3 uSun; uniform vec3 uSea; uniform float uBoost;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float h = d.y;
+  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
+  col = mix(col, uZenith, smoothstep(0.18, 0.75, h));
+  float s = max(dot(d, normalize(uSun)), 0.0);
+  float low = 1.0 - smoothstep(0.0, 0.45, h);
+  col += uGlow * uBoost * (pow(s, 5.0) * 0.55 * low + pow(s, 48.0) * 0.9);
+  if (h < 0.0) col = mix(uHorizon * 0.7, uSea, smoothstep(0.0, -0.12, h));
+  gl_FragColor = vec4(col, 1.0);
+}`
+
+// boost scales the sun's glow: the reflection map gets a dimmer sun so the
+// water shows a sheen, not a glare.
+function SkyDome({ boost = 1 }: { boost?: number }) {
+  const uniforms = useMemo(
+    () => ({
+      uZenith: { value: new THREE.Color('#050913') },
+      uMid: { value: new THREE.Color('#141d3a') },
+      uHorizon: { value: new THREE.Color('#4a2c4c') },
+      uGlow: { value: new THREE.Color('#ff6a2c') },
+      uSun: { value: SUN_DIR },
+      uSea: { value: new THREE.Color('#070d1c') },
+      uBoost: { value: boost },
+    }),
+    [boost],
+  )
+  return (
+    <mesh scale={300} frustumCulled={false} renderOrder={-1}>
+      <sphereGeometry args={[1, 48, 24]} />
+      <shaderMaterial vertexShader={SKY_VERT} fragmentShader={SKY_FRAG} uniforms={uniforms} side={THREE.BackSide} depthWrite={false} fog={false} />
+    </mesh>
+  )
+}
+
+function waveY(x: number, z: number, t: number) {
+  return Math.sin(x * 0.32 + t * 0.9) * 0.14 + Math.cos(z * 0.26 + t * 0.7) * 0.14 + Math.sin((x + z) * 0.09 + t * 0.45) * 0.22
+}
+
+// One faceted sheet whose vertices swell in waves; each facet mirrors the sky.
 function Water() {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(260, 260, 110, 110)
+    const g = new THREE.PlaneGeometry(300, 300, 120, 120)
     g.rotateX(-Math.PI / 2)
     return g.toNonIndexed()
   }, [])
@@ -147,80 +469,81 @@ function Water() {
     const pos = geo.attributes.position as THREE.BufferAttribute
     const arr = pos.array as Float32Array
     const t = clock.elapsedTime
-    for (let i = 0; i < arr.length; i += 3) {
-      const x = base[i]
-      const z = base[i + 2]
-      arr[i + 1] = -0.9 + waveY(x, z, t) + Math.sin(x * 0.11 + z * 0.07 + t * 0.6) * 0.35
-    }
+    for (let i = 0; i < arr.length; i += 3) arr[i + 1] = -0.35 + waveY(base[i], base[i + 2], t)
     pos.needsUpdate = true
     geo.computeVertexNormals()
   })
   return (
-    <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial color="#0c2a44" roughness={0.42} metalness={0.25} flatShading />
+    <mesh geometry={geo}>
+      <meshPhysicalMaterial color="#0a1428" roughness={0.2} metalness={0.1} specularIntensity={0.07} envMapIntensity={1.3} flatShading />
     </mesh>
   )
 }
 
-function waveY(x: number, z: number, t: number) {
-  return Math.sin(x * 0.35 + t * 1.1) * 0.18 + Math.cos(z * 0.28 + t * 0.8) * 0.18
-}
-
 // ---------------------------------------------------------------------------
-// Scene pieces
+// Labels
+// ---------------------------------------------------------------------------
 
 // useLabelFade hides a label while its anchor sits behind the hero copy (left side).
 function useLabelFade(anchor: React.RefObject<THREE.Object3D | null>) {
   const label = useRef<HTMLDivElement>(null)
   const v = useMemo(() => new THREE.Vector3(), [])
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const a = anchor.current
     const el = label.current
     if (!a || !el) return
+    if (size.width < size.height) {
+      el.style.opacity = '0'
+      return
+    }
     a.getWorldPosition(v)
-    v.y += 5
+    v.y += 6
     v.project(camera)
-    const show = v.x > 0.22 && v.x < 0.95 && v.y < 0.9
+    const show = v.x > 0.2 && v.x < 0.95 && v.y < 0.88 && v.z < 1
     el.style.opacity = show ? '1' : '0'
     el.style.pointerEvents = show ? 'auto' : 'none'
   })
   return label
 }
-// ---------------------------------------------------------------------------
 
 function Label({ title, sub, to, live, innerRef }: { title: string; sub: string; to: string; live?: boolean; innerRef?: React.Ref<HTMLDivElement> }) {
   return (
     <div ref={innerRef} className="transition-opacity duration-300">
-    <a
-      href={to}
-      className="pointer-events-auto flex -translate-x-1/2 items-center gap-2 rounded-[10px] border border-white/15 bg-ink-950/80 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
-    >
-      <span className={`size-1.5 rounded-[1px] ${live ? 'animate-pulse bg-brand-400' : 'bg-ink-300'}`} />
-      <span className="text-[12px] font-semibold text-ink-100">{title}</span>
-      <span className="font-mono text-[10.5px] text-brand-300">{sub}</span>
-    </a>
+      <a
+        href={to}
+        className="pointer-events-auto flex -translate-x-1/2 items-center gap-2 rounded-[10px] border border-white/15 bg-ink-950/75 px-2.5 py-1.5 whitespace-nowrap shadow-xl backdrop-blur transition hover:border-brand-400/60"
+      >
+        <span className={`size-1.5 rounded-[1px] ${live ? 'animate-pulse bg-brand-400' : 'bg-ember'}`} />
+        <span className="text-[12px] font-semibold text-ink-100">{title}</span>
+        <span className="font-mono text-[10.5px] text-brand-300">{sub}</span>
+      </a>
     </div>
   )
 }
 
-function Boat({ project, pos, rot, labels }: { project: Project; pos: [number, number, number]; rot: number; labels: boolean }) {
+// ---------------------------------------------------------------------------
+// Scene pieces
+// ---------------------------------------------------------------------------
+
+type Mooring = { pos: V3; rot: number }
+
+function Boat({ project, at, labels, lift = 0 }: { project: Project; at: Mooring; labels: boolean; lift?: number }) {
   const ref = useRef<THREE.Group>(null)
-  const hue = useMemo(() => sprite(project.slug).hue, [project.slug])
-  const voxels = useMemo(() => boatVoxels(hue), [hue])
+  const model = useMemo(() => shipModel(project.slug, false), [project.slug])
   const label = useLabelFade(ref)
   useFrame(({ clock }) => {
     const g = ref.current
     if (!g) return
     const t = clock.elapsedTime
-    g.position.y = pos[1] + waveY(pos[0], pos[2], t) * 0.9
-    g.rotation.z = Math.sin(t * 1.2 + pos[0]) * 0.05
-    g.rotation.x = Math.cos(t * 0.9 + pos[2]) * 0.04
+    g.position.y = at.pos[1] + waveY(at.pos[0], at.pos[2], t) * 0.85
+    g.rotation.z = Math.sin(t * 1.1 + at.pos[0]) * 0.035
+    g.rotation.x = Math.cos(t * 0.8 + at.pos[2]) * 0.03
   })
   return (
-    <group ref={ref} position={pos} rotation={[0, rot, 0]} scale={0.55}>
-      <Voxels voxels={voxels} />
+    <group ref={ref} position={at.pos} rotation={[0, at.rot, 0]}>
+      <VoxModel model={model} size={0.2} position={[0, -0.6, 0]} glow={2.6} />
       {labels && (
-        <Html position={[0, 12, 0]} center={false} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 8 + lift, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <Label innerRef={label} title={project.name} sub={project.latest?.version ?? 'new'} to={href.project(project.slug)} />
         </Html>
       )}
@@ -228,41 +551,41 @@ function Boat({ project, pos, rot, labels }: { project: Project; pos: [number, n
   )
 }
 
-// The departing ship: the latest release sails out to the horizon on a loop.
-function Departing({ release, labels }: { release: Release; labels: boolean }) {
+// The flagship: the latest release sails out toward the sunset on a loop.
+function Flagship({ release, from, labels }: { release: Release; from: V3; labels: boolean }) {
   const ref = useRef<THREE.Group>(null)
-  const hue = useMemo(() => sprite(release.slug).hue, [release.slug])
-  const voxels = useMemo(() => boatVoxels(hue), [hue])
-  const curve = useMemo(
-    () =>
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(6, 0, 9),
-        new THREE.Vector3(12, 0, 6),
-        new THREE.Vector3(16, 0, -4),
-        new THREE.Vector3(10, 0, -18),
-        new THREE.Vector3(2, 0, -30),
-      ]),
-    [],
-  )
+  const model = useMemo(() => shipModel(release.slug, true), [release.slug])
+  const curve = useMemo(() => {
+    const out = SUN.clone().setY(0).normalize()
+    const side = new THREE.Vector3(-out.z, 0, out.x)
+    const p0 = new THREE.Vector3(...from)
+    return new THREE.CatmullRomCurve3([
+      p0.clone().addScaledVector(side, 3),
+      p0.clone().addScaledVector(out, 10).addScaledVector(side, 9),
+      p0.clone().addScaledVector(out, 30).addScaledVector(side, 12),
+      p0.clone().addScaledVector(out, 60).addScaledVector(side, 8),
+      p0.clone().addScaledVector(out, 95).addScaledVector(side, 2),
+    ])
+  }, [from])
   const tmp = useMemo(() => new THREE.Vector3(), [])
   const label = useLabelFade(ref)
   useFrame(({ clock }) => {
     const g = ref.current
     if (!g) return
-    const period = 26
-    const u = (clock.elapsedTime % period) / period
+    const period = 40
+    const t = clock.elapsedTime + 6
+    const u = (t % period) / period
     curve.getPointAt(u, g.position)
     curve.getTangentAt(Math.min(u + 0.001, 1), tmp)
     g.rotation.y = Math.atan2(-tmp.z, tmp.x)
-    g.position.y = -0.3 + waveY(g.position.x, g.position.z, clock.elapsedTime)
-    const s = 0.6 * (u > 0.85 ? (1 - u) / 0.15 : u < 0.05 ? u / 0.05 : 1)
+    g.rotation.z = Math.sin(t * 0.9) * 0.03
+    g.position.y = -0.2 + waveY(g.position.x, g.position.z, t)
+    const s = u > 0.86 ? (1 - u) / 0.14 : u < 0.04 ? u / 0.04 : 1
     g.scale.setScalar(Math.max(0.001, s))
   })
   return (
     <group ref={ref}>
-      <Voxels voxels={voxels} />
-      {/* Wake */}
-      <Voxels voxels={[-5, -6.5, -8].map((x, i) => ({ p: [x, 0, 0] as [number, number, number], c: '#f2f0e9', s: 0.7 - i * 0.18 }))} castShadow={false} />
+      <VoxModel model={model} size={0.17} position={[0, -0.6, 0]} glow={1.6} />
       {labels && (
         <Html position={[0, 12, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <Label innerRef={label} title={`${release.projectName} shipping`} sub={release.version} to={href.release(release.slug, release.n)} live />
@@ -272,32 +595,67 @@ function Departing({ release, labels }: { release: Release; labels: boolean }) {
   )
 }
 
-function Lighthouse({ pos }: { pos: [number, number, number] }) {
+function Lighthouse({ pos }: { pos: V3 }) {
   const beam = useRef<THREE.Group>(null)
-  const voxels = useMemo(() => lighthouseVoxels(), [])
+  const model = useMemo(() => lighthouseModel(), [])
+  const S = 0.25
+  const lampY = model.lampY * S
   useFrame(({ clock }) => {
-    if (beam.current) beam.current.rotation.y = clock.elapsedTime * 0.7
+    if (beam.current) beam.current.rotation.y = clock.elapsedTime * 0.55
   })
   return (
-    <group position={pos} scale={0.75}>
-      <Voxels voxels={voxels} />
-      <mesh position={[0, 10, 0]}>
-        <boxGeometry args={[1.1, 1.1, 1.1]} />
-        <meshStandardMaterial color="#ffe98a" emissive="#ffd207" emissiveIntensity={3} />
-      </mesh>
-      <pointLight position={[0, 10, 0]} color="#ffd207" intensity={18} distance={22} decay={1.6} />
-      <group ref={beam} position={[0, 10, 0]}>
-        <mesh position={[9, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <coneGeometry args={[2.6, 18, 24, 1, true]} />
-          <meshBasicMaterial color="#ffc940" transparent opacity={0.045} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-        </mesh>
+    <group position={pos}>
+      <VoxModel model={model} size={S} glow={7} />
+      <pointLight position={[0, lampY, 0]} color="#ffb85c" intensity={60} distance={40} decay={1.5} />
+      <group ref={beam} position={[0, lampY, 0]}>
+        {[0, Math.PI].map((r) => (
+          <mesh key={r} rotation={[0, r, Math.PI / 2 + 0.04]} position={[Math.cos(r) * 13, 0, -Math.sin(r) * 13]}>
+            <coneGeometry args={[3.4, 26, 48, 12, true]} />
+            <BeamMaterial />
+          </mesh>
+        ))}
       </group>
     </group>
   )
 }
 
+// A soft light beam: brightest at the lamp, fading along its length and at
+// its silhouette, so the cone never shows a hard edge.
+const BEAM_VERT = /* glsl */ `
+varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main() {
+  vUv = uv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vN = normalize(mat3(modelMatrix) * normal);
+  vV = normalize(cameraPosition - wp.xyz);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`
+const BEAM_FRAG = /* glsl */ `
+uniform vec3 uColor; uniform float uOpacity;
+varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main() {
+  float along = pow(vUv.y, 1.8);
+  float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
+  gl_FragColor = vec4(uColor * uOpacity * along * edge, 1.0);
+}`
+function BeamMaterial() {
+  const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color('#ffc27a') }, uOpacity: { value: 0.22 } }), [])
+  return (
+    <shaderMaterial
+      vertexShader={BEAM_VERT}
+      fragmentShader={BEAM_FRAG}
+      uniforms={uniforms}
+      transparent
+      side={THREE.DoubleSide}
+      depthWrite={false}
+      blending={THREE.AdditiveBlending}
+      toneMapped={false}
+    />
+  )
+}
+
 // Coins rising from a tipped ship.
-function Coins({ origin, count = 4 }: { origin: [number, number, number]; count?: number }) {
+function Coins({ origin, count = 4 }: { origin: V3; count?: number }) {
   const refs = useRef<(THREE.Mesh | null)[]>([])
   const seeds = useMemo(() => Array.from({ length: count }, (_, i) => i / count), [count])
   useFrame(({ clock }) => {
@@ -305,124 +663,142 @@ function Coins({ origin, count = 4 }: { origin: [number, number, number]; count?
     seeds.forEach((s, i) => {
       const m = refs.current[i]
       if (!m) return
-      const u = (t * 0.25 + s) % 1
-      m.position.set(origin[0] + Math.sin((u + s) * 6) * 0.6, origin[1] + 2 + u * 7, origin[2] + Math.cos((u + s) * 5) * 0.6)
+      const u = (t * 0.22 + s) % 1
+      m.position.set(origin[0] + Math.sin((u + s) * 6) * 0.5, origin[1] + 3 + u * 6, origin[2] + Math.cos((u + s) * 5) * 0.5)
       m.rotation.y = t * 3 + i
       const k = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1
-      m.scale.setScalar(Math.max(0.001, k * 0.55))
+      m.scale.setScalar(Math.max(0.001, k * 0.42))
     })
   })
   return (
     <>
       {seeds.map((_, i) => (
-        <mesh key={i} ref={(el) => (refs.current[i] = el)} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.16, 16]} />
-          <meshStandardMaterial color="#ffd207" emissive="#c99c00" emissiveIntensity={0.9} metalness={0.8} roughness={0.25} />
+        <mesh key={i} ref={(el) => void (refs.current[i] = el)} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.6, 0.6, 0.16, 18]} />
+          <meshStandardMaterial color="#ffb547" emissive="#ff8a2a" emissiveIntensity={1.6} metalness={0.9} roughness={0.2} />
         </mesh>
       ))}
     </>
   )
 }
 
-function Docks() {
-  const voxels = useMemo(() => {
-    const out: Vox[] = []
-    const piers: [number, number, number, number][] = [
-      // x0, z0, dx, dz (direction of the pier)
-      [8, 4, 1, 0.35],
-      [-2, 9, 0.1, 1],
-      [-9, 3, -1, 0.3],
-      [5, -8, 0.6, -1],
-    ]
-    for (const [x0, z0, dx, dz] of piers) {
-      const len = Math.hypot(dx, dz)
-      for (let i = 0; i < 7; i++) {
-        const x = Math.round(x0 + (dx / len) * i)
-        const z = Math.round(z0 + (dz / len) * i)
-        out.push({ p: [x, 0, z], c: i % 2 ? '#5a3d24' : '#6b4a2b' })
-        if (i % 3 === 2) out.push({ p: [x, -1, z], c: '#3b2817' })
-      }
-    }
-    return out
+// Where a ray from the island's middle meets the water.
+function shore(angle: number): V3 {
+  const dx = Math.cos(angle)
+  const dz = Math.sin(angle)
+  let r = 2
+  while (r < 18 && groundY(dx * r, dz * r) >= 0) r += 0.25
+  return [dx * (r - 1.6), 0, dz * (r - 1.6)]
+}
+
+function useHarborLayout() {
+  return useMemo(() => {
+    // Piers on the side that faces the camera.
+    const angles = [0.15, 0.85, 1.55, -0.6]
+    const piers = angles.map((a) => {
+      const s = shore(a)
+      return { start: s, angle: a, len: 34 }
+    })
+    const moorings: Mooring[] = piers.map((p) => {
+      const dx = Math.cos(p.angle)
+      const dz = Math.sin(p.angle)
+      const L = p.len * 0.25
+      return { pos: [p.start[0] + dx * (L - 2.5) - dz * 2.6, -0.1, p.start[2] + dz * (L - 2.5) + dx * 2.6], rot: Math.atan2(-dz, dx) }
+    })
+    moorings.push({ pos: [24, -0.1, 4], rot: 0.6 }, { pos: [6, -0.1, 24], rot: -1.2 })
+    const hill: V3 = [HILL.i * ISLE, groundY(HILL.i * ISLE, HILL.k * ISLE), HILL.k * ISLE]
+    return { piers, moorings, hill }
   }, [])
-  return <Voxels voxels={voxels} />
 }
 
 // Slow camera drift plus mouse parallax; never captures scroll or drag.
-function Rig({ target }: { target: [number, number, number] }) {
-  const { camera, pointer } = useThree()
-  const base = useMemo(() => new THREE.Vector3(52, 27, 50), [])
-  const look = useMemo(() => new THREE.Vector3(...target), [target])
+function Rig() {
+  const { camera, pointer, size } = useThree()
+  const want = useMemo(() => new THREE.Vector3(), [])
+  const look = useMemo(() => lookFor(size.width / size.height), [size.width, size.height])
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
-    const ang = Math.sin(t * 0.05) * 0.12
-    const x = base.x * Math.cos(ang) - base.z * Math.sin(ang) + pointer.x * 2.2
-    const z = base.x * Math.sin(ang) + base.z * Math.cos(ang)
-    const y = base.y + pointer.y * 1.4
-    camera.position.lerp(new THREE.Vector3(x, y, z), 1 - Math.exp(-dt * 2))
+    const ang = Math.sin(t * 0.05) * 0.08
+    want.set(CAM.x * Math.cos(ang) - CAM.z * Math.sin(ang) + pointer.x * 2, CAM.y + pointer.y * 1.2, CAM.x * Math.sin(ang) + CAM.z * Math.cos(ang))
+    camera.position.lerp(want, 1 - Math.exp(-dt * 2))
     camera.lookAt(look)
   })
   return null
 }
 
-function Scene({ projects, latest, labels }: { projects: Project[]; latest?: Release; labels: boolean }) {
-  const island = useMemo(() => islandVoxels(), [])
-  const crates = useMemo(() => crateVoxels(), [])
-  // Moorings next to the piers.
-  const moorings: { pos: [number, number, number]; rot: number }[] = [
-    { pos: [13, -0.2, 7.5], rot: -0.35 },
-    { pos: [1, -0.2, 15.5], rot: -1.5 },
-    { pos: [-15, -0.2, 6.5], rot: 2.9 },
-    { pos: [10, -0.2, -14], rot: 1.0 },
-    { pos: [17, -0.2, -2], rot: 0.2 },
-    { pos: [-6, -0.2, -14], rot: 2.2 },
-  ]
+function Scene({ projects, latest, labels, hq }: { projects: Project[]; latest?: Release; labels: boolean; hq: boolean }) {
+  const island = useMemo(() => islandModel(), [])
+  const cottage = useMemo(() => cottageModel(), [])
+  const { piers, moorings, hill } = useHarborLayout()
+  const pierModels = useMemo(() => piers.map((p) => pierModel(p.len)), [piers])
+  const cargo = useMemo(() => [cargoModel(1), cargoModel(2)], [])
   const moored = projects.filter((p) => p.slug !== latest?.slug).slice(0, moorings.length)
+  const sunLight = useMemo(() => SUN_DIR.clone().multiplyScalar(70), [])
   return (
     <>
-      <fog attach="fog" args={['#0c0b0a', 80, 170]} />
-      <hemisphereLight args={['#ffdca0', '#1a1208', 0.85]} />
-      <directionalLight
-        position={[-30, 26, -22]}
-        intensity={2.6}
-        color="#ffb35c"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-30}
-        shadow-camera-right={30}
-        shadow-camera-top={30}
-        shadow-camera-bottom={-30}
-        shadow-bias={-0.0005}
-      />
-      <directionalLight position={[40, 30, 45]} intensity={1.3} color="#ffe2b8" />
-      <Stars radius={120} depth={40} count={1600} factor={3} saturation={0} fade speed={0.4} />
-      {/* Low sun on the horizon. */}
-      <mesh position={[-70, 4, -95]}>
-        <sphereGeometry args={[9, 32, 32]} />
-        <meshBasicMaterial color="#ffcf5a" toneMapped={false} />
+      <fogExp2 attach="fog" args={['#1d1a31', 0.0052]} />
+      <SkyDome />
+      <Environment resolution={256} frames={1}>
+        <SkyDome boost={0.3} />
+      </Environment>
+      <Stars radius={180} depth={60} count={2200} factor={4} saturation={0} fade speed={0.3} />
+      <mesh position={SUN}>
+        <sphereGeometry args={[7, 32, 32]} />
+        <meshBasicMaterial color={new THREE.Color(1.25, 0.42, 0.1)} toneMapped={false} fog={false} />
       </mesh>
 
+      <hemisphereLight args={['#8a93c8', '#20141f', 0.8]} />
+      <directionalLight
+        position={sunLight}
+        intensity={3.4}
+        color="#ff9a5c"
+        castShadow
+        shadow-mapSize={hq ? [2048, 2048] : [1024, 1024]}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
+        shadow-camera-far={200}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+      />
+      <directionalLight position={[60, 40, 70]} intensity={1.25} color="#b9c2f0" />
+
       <Water />
-      <Voxels voxels={island} />
-      <Docks />
-      <group position={[-4, 3, 3]}>
-        <Voxels voxels={crates} />
+      <group scale={ISLE}>
+        <Solid voxels={island.solid} />
       </group>
-      <group position={[6, 2, -4]}>
-        <Voxels voxels={crates} />
-      </group>
-      <Lighthouse pos={[-6, 2, -5]} />
+      <Lighthouse pos={hill} />
+      <VoxModel model={cottage} size={0.25} position={[hill[0] + 5.2, groundY(hill[0] + 5.2, hill[2] + 1) - 0.1, hill[2] + 1]} rotation={[0, -0.75, 0]} />
+      {piers.map((p, i) => (
+        <VoxModel key={i} model={pierModels[i]} size={0.25} position={[p.start[0], 0.55, p.start[2]]} rotation={[0, Math.atan2(-Math.sin(p.angle), Math.cos(p.angle)), 0]} glow={6} />
+      ))}
+      <VoxModel model={cargo[0]} size={0.25} position={[piers[0].start[0] - 0.6, groundY(piers[0].start[0] - 0.6, piers[0].start[2] - 1.5) - 0.1, piers[0].start[2] - 1.5]} rotation={[0, 0.4, 0]} />
+      <VoxModel model={cargo[1]} size={0.25} position={[piers[1].start[0] - 1.2, groundY(piers[1].start[0] - 1.2, piers[1].start[2] + 0.4), piers[1].start[2] + 0.4]} rotation={[0, -0.9, 0]} />
 
       {moored.map((p, i) => (
         <group key={p.slug}>
-          <Boat project={p} pos={moorings[i].pos} rot={moorings[i].rot} labels={labels} />
+          <Boat project={p} at={moorings[i]} labels={labels} lift={(i % 3) * 2.2} />
           {p.tips > 0 && <Coins origin={moorings[i].pos} />}
         </group>
       ))}
-      {latest && <Departing release={latest} labels={labels} />}
-      <Rig target={[-19, 1, 19]} />
+      {latest && <Flagship release={latest} from={moorings[0].pos} labels={labels} />}
+
+      <Sparkles count={70} scale={[46, 12, 46]} position={[2, 6, 2]} size={2.4} speed={0.25} opacity={0.75} color="#ffb860" noise={0.6} />
+      <Rig />
     </>
   )
+}
+
+function Effects({ hq }: { hq: boolean }) {
+  const passes: ReactElement[] = []
+  if (hq) passes.push(<N8AO key="ao" aoRadius={1.4} intensity={2.4} distanceFalloff={0.8} quality="medium" halfRes />)
+  passes.push(
+    <Bloom key="bloom" mipmapBlur intensity={0.85} luminanceThreshold={0.95} luminanceSmoothing={0.2} radius={0.6} />,
+    <ToneMapping key="tm" mode={ToneMappingMode.ACES_FILMIC} />,
+    <Vignette key="vig" offset={0.22} darkness={0.62} />,
+  )
+  return <EffectComposer multisampling={hq ? 4 : 0}>{passes}</EffectComposer>
 }
 
 function webglAvailable() {
@@ -434,11 +810,20 @@ function webglAvailable() {
   }
 }
 
+function highQuality() {
+  const q = new URLSearchParams(location.search).get('quality')
+  if (q === 'low' || q === 'high') return q === 'high'
+  const small = window.matchMedia('(max-width: 768px)').matches
+  const cores = navigator.hardwareConcurrency ?? 8
+  return !small && cores > 4
+}
+
 // Harbor is the hero's 3D backdrop. It pauses when scrolled out of view.
 export default function Harbor({ projects, latest, eventSource }: { projects: Project[]; latest?: Release; eventSource?: React.RefObject<HTMLElement | null> }) {
   const wrap = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
   const [ok] = useState(webglAvailable)
+  const [hq] = useState(highQuality)
   const [labels, setLabels] = useState(false)
   useEffect(() => {
     const el = wrap.current
@@ -455,19 +840,17 @@ export default function Harbor({ projects, latest, eventSource }: { projects: Pr
   return (
     <div ref={wrap} className="absolute inset-0">
       <Canvas
-        shadows
+        shadows="soft"
+        flat
         eventSource={eventSource as React.RefObject<HTMLElement>}
         eventPrefix="client"
-        dpr={[1, 1.75]}
+        dpr={hq ? [1, 1.75] : [1, 1.25]}
         frameloop={visible ? 'always' : 'never'}
-        camera={{ position: [50, 33, 47], fov: 30, near: 1, far: 320 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping
-          gl.toneMappingExposure = 1.05
-        }}
+        camera={{ position: CAM.toArray(), fov: 30, near: 1, far: 700 }}
+        gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
       >
-        <Scene projects={projects} latest={latest} labels={labels} />
+        <Scene projects={projects} latest={latest} labels={labels} hq={hq} />
+        <Effects hq={hq} />
       </Canvas>
     </div>
   )

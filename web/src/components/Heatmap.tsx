@@ -33,7 +33,7 @@ export function Heatmap({ heat, weeks = 20, cell = 12, gap = 3 }: { heat: Heat; 
   }, [heat, weeks])
 
   const shade = (n: number) =>
-    n === 0 ? 'rgb(255 255 255 / 0.055)' : n === 1 ? '#6b5300' : n === 2 ? '#a88200' : n <= 4 ? '#ffd207' : '#ffe98a'
+    n === 0 ? 'rgb(255 255 255 / 0.055)' : n === 1 ? '#5a220c' : n === 2 ? '#a83a10' : n <= 4 ? '#ff5b1f' : '#ffb547'
   const w = weeks * (cell + gap) - gap
   const h = 7 * (cell + gap) - gap + 16
 
