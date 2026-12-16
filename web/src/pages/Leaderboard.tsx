@@ -64,9 +64,9 @@ const BOARDS: Board[] = [
 ]
 
 const PLACE = [
-  { ring: 'ring-brand-400/60', text: 'text-brand-400', badge: 'bg-brand-400 text-ink-950', glow: 'bg-brand-400/25' },
-  { ring: 'ring-ink-200/40', text: 'text-ink-100', badge: 'bg-ink-200 text-ink-950', glow: 'bg-white/10' },
-  { ring: 'ring-amber-300/40', text: 'text-ink-100', badge: 'bg-amber-300 text-ink-950', glow: 'bg-amber-300/10' },
+  { ring: 'ring-brand-400/60', text: 'text-brand-400', badge: 'bg-brand-400 text-ink-950', glow: 'bg-brand-400/[0.08]' },
+  { ring: 'ring-ink-200/40', text: 'text-ink-100', badge: 'bg-ink-200 text-ink-950', glow: 'bg-white/[0.04]' },
+  { ring: 'ring-amber-300/40', text: 'text-ink-100', badge: 'bg-amber-300 text-ink-950', glow: 'bg-amber-300/[0.05]' },
 ]
 
 function Podium({ items, b }: { items: Project[]; b: Board }) {
@@ -80,7 +80,7 @@ function Podium({ items, b }: { items: Project[]; b: Board }) {
             key={p.slug}
             href={href.project(p.slug)}
             className={`stage group animate-fade-up flex flex-col items-center px-6 text-center transition duration-300 hover:-translate-y-1 ${
-              first ? 'border-brand-400/35 py-10 shadow-[0_0_100px_-35px_rgb(27_225_255/0.7)] md:order-2' : `py-8 ${i === 1 ? 'md:order-1' : 'md:order-3'}`
+              first ? 'border-brand-400/25 py-10 md:order-2' : `py-8 ${i === 1 ? 'md:order-1' : 'md:order-3'}`
             }`}
             style={{ animationDelay: `${i * 80}ms` }}
           >
@@ -131,7 +131,7 @@ export function Leaderboard() {
                   key={x.id}
                   onClick={() => setBoard(x.id)}
                   className={`flex items-start gap-3 rounded-[16px] border p-4 text-left transition ${
-                    on ? 'border-brand-400/45 bg-brand-400/[0.08] shadow-[0_0_40px_-16px_rgb(27_225_255/0.6)]' : 'border-white/[0.07] bg-ink-950/50 hover:border-white/20'
+                    on ? 'border-brand-400/40 bg-brand-400/[0.06]' : 'border-white/[0.07] bg-ink-950/50 hover:border-white/20'
                   }`}
                 >
                   <span className={`grid size-9 shrink-0 place-items-center rounded-[11px] ${on ? 'bg-brand-400 text-ink-950' : 'bg-white/[0.05] text-ink-300'}`}>

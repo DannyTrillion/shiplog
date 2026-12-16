@@ -16,7 +16,7 @@ export function ProjectCard({ p, rank }: { p: Project; rank?: number }) {
   const st = status(p)
   const kind = p.latest ? KIND_STYLE[p.latest.kind] : undefined
   return (
-    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col overflow-hidden rounded-[18px] bg-ink-850/80 p-2 backdrop-blur hover:shadow-[0_24px_60px_-30px_rgb(27_225_255/0.45)]">
+    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col overflow-hidden rounded-[18px] bg-ink-850/80 p-2 backdrop-blur hover:shadow-[0_24px_50px_-30px_rgb(0_0_0/0.9)]">
       <PixelCover seed={p.slug} className="aspect-[4/3] rounded-[13px]">
         <span className={`pill absolute top-2.5 left-2.5 bg-ink-950/80 backdrop-blur ${st.live ? 'text-ink-100' : 'text-ink-300'}`}>
           <span className={`size-1.5 rounded-[1px] ${st.live ? 'bg-brand-400' : 'bg-ink-400'}`} />

@@ -8,8 +8,8 @@ import { LiveDot } from './Decor'
 export function Backdrop() {
   return (
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-      <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(55%_100%_at_60%_0%,rgb(27_225_255/0.10),transparent_70%)]" />
-      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)] [background-image:linear-gradient(rgb(255_255_255/0.028)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.028)_1px,transparent_1px)] [background-size:64px_64px]" />
+      <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(55%_100%_at_60%_0%,rgb(27_225_255/0.045),transparent_70%)]" />
+      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)] [background-image:linear-gradient(rgb(255_255_255/0.02)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.02)_1px,transparent_1px)] [background-size:64px_64px]" />
     </div>
   )
 }
@@ -18,8 +18,8 @@ export function Backdrop() {
 export function Glow({ className = '' }: { className?: string }) {
   return (
     <>
-      <div className={`pointer-events-none absolute -top-40 -right-20 h-[420px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(27_225_255/0.13),transparent)] ${className}`} />
-      <div className="dots pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_90%_at_85%_0%,black,transparent)]" />
+      <div className={`pointer-events-none absolute -top-40 -right-20 h-[420px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(27_225_255/0.05),transparent)] ${className}`} />
+      <div className="dots pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(60%_80%_at_85%_0%,black,transparent)]" />
     </>
   )
 }
@@ -66,7 +66,7 @@ export function PageHead({
 
 export function Metric({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-[14px] border px-4 py-3.5 ${accent ? 'border-brand-400/25 bg-brand-400/[0.06]' : 'border-white/[0.06] bg-ink-950/60'}`}>
+    <div className={`min-w-0 rounded-[14px] border px-4 py-3.5 ${accent ? 'border-brand-400/20 bg-brand-400/[0.04]' : 'border-white/[0.06] bg-ink-950/60'}`}>
       <div className="font-mono text-[10px] tracking-[0.18em] text-ink-400 uppercase">{label}</div>
       <div className={`display-sm mt-2 truncate text-[26px] leading-none tabular-nums ${accent ? 'text-brand-400' : 'text-ink-100'}`}>{value}</div>
       {sub && <div className="mt-1.5 truncate text-[12px] text-ink-400">{sub}</div>}
@@ -131,7 +131,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick(): void; 
     <button
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[12.5px] font-semibold transition ${
-        on ? 'border-brand-400/45 bg-brand-400/10 text-brand-200 shadow-[0_0_24px_-10px_rgb(27_225_255/0.6)]' : 'border-white/[0.08] bg-ink-950/50 text-ink-300 hover:border-white/20 hover:text-ink-100'
+        on ? 'border-brand-400/40 bg-brand-400/[0.08] text-brand-200' : 'border-white/[0.08] bg-ink-950/50 text-ink-300 hover:border-white/20 hover:text-ink-100'
       }`}
     >
       {children}

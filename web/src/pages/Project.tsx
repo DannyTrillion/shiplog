@@ -1,11 +1,13 @@
 import { Bell, BellOff, CalendarDays, CheckCircle2, Circle, Coins, ExternalLink, Flame, Map, Pencil, Plus, Rocket, ShieldCheck, Trash2, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Glow, Metric, PanelHead } from '../components/Dash'
+import { isFresh, takeShipNext } from '../lib/fresh'
 import { EditProjectModal, ShipModal } from '../components/Forms'
 import { Heatmap } from '../components/Heatmap'
 import { ReleaseCard, ReleaseSkeleton } from '../components/Release'
 import { Page } from '../components/Shell'
 import { TipModal } from '../components/Tip'
-import { Avatar, CategoryBadge, Empty, ErrorBox, Skeleton, StatTile } from '../components/ui'
+import { Avatar, CategoryBadge, Empty, ErrorBox, Skeleton } from '../components/ui'
 import { useApi, useApp, usePaged } from '../lib/app'
 import { date, gnot, short } from '../lib/format'
 import { href } from '../lib/router'
@@ -28,16 +30,11 @@ function Roadmap({ slug, items, canEdit, latestN }: { slug: string; items: Roadm
 
   if (!items.length && !canEdit) return null
   return (
-    <div className="card p-5">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Map className="size-4 text-brand-400" /> Roadmap
-        </h3>
-        {items.length > 0 && <span className="text-xs text-ink-400">{pct}% shipped</span>}
-      </div>
+    <div className="stage p-5">
+      <PanelHead icon={<Map />} title="Roadmap" sub="What's planned next" right={items.length > 0 && <span className="pt-1 font-mono text-[11px] text-brand-300">{pct}%</span>} />
       {items.length > 0 && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-          <div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-orange-500 transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400 transition-all" style={{ width: `${pct}%` }} />
         </div>
       )}
       <ul className="mt-4 space-y-1">
@@ -85,14 +82,32 @@ function Roadmap({ slug, items, canEdit, latestN }: { slug: string; items: Roadm
 }
 
 export function ProjectPage({ slug }: { slug: string }) {
-  const { address, tx } = useApp()
+  const { address, tx, refresh } = useApp()
   const detail = useApi<ProjectDetail>(`project/${slug}`, { viewer: address ?? undefined })
   const releases = usePaged<Release>(`releases/${slug}`, { viewer: address ?? undefined }, 10)
   const [shipping, setShipping] = useState(false)
   const [editing, setEditing] = useState(false)
   const [tipping, setTipping] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
-  if (detail.error) {
+  // A project registered moments ago may not be served yet: retry quietly.
+  const syncing = !!detail.error && isFresh(slug) && attempt < 12
+  useEffect(() => {
+    if (!syncing) return
+    const t = setTimeout(() => {
+      setAttempt((a) => a + 1)
+      refresh()
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [syncing, attempt, refresh])
+
+  // Arriving from the launch popup's "Ship your first release".
+  const canPost = !!detail.data?.canPost
+  useEffect(() => {
+    if (canPost && takeShipNext(slug)) setShipping(true)
+  }, [canPost, slug])
+
+  if (detail.error && !syncing) {
     return (
       <Page>
         <Empty
@@ -111,11 +126,12 @@ export function ProjectPage({ slug }: { slug: string }) {
   if (!d) {
     return (
       <Page>
-        <div className="flex items-center gap-5">
-          <Skeleton className="size-20 rounded-[12px]" />
+        <div className="stage flex items-center gap-5 p-8">
+          <Skeleton className="size-20 rounded-[16px]" />
           <div className="flex-1 space-y-3">
             <Skeleton className="h-8 w-64" />
             <Skeleton className="h-4 w-96 max-w-full" />
+            {syncing && <div className="font-mono text-[11px] tracking-[0.16em] text-brand-300 uppercase">Syncing with the chain…</div>}
           </div>
         </div>
         <div className="mt-10 space-y-3">
@@ -131,72 +147,77 @@ export function ProjectPage({ slug }: { slug: string }) {
 
   return (
     <Page>
-      <section className="flex flex-col gap-6 md:flex-row md:items-start">
-        <Avatar seed={p.slug} label={p.name} size={84} rounded="rounded-[12px]" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="display text-[clamp(2rem,4vw,2.9rem)]">{p.name}</h1>
-            <CategoryBadge category={p.category} />
-            {p.realmPath && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/10 px-2 py-0.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-400/20 ring-inset">
-                <ShieldCheck className="size-3.5" /> Realm-owned
-              </span>
-            )}
+      <section className="stage animate-fade-up">
+        <Glow />
+        <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-start lg:p-10">
+          <div className="rounded-[22px] p-1.5 ring-1 ring-white/10">
+            <Avatar seed={p.slug} label={p.name} size={92} rounded="rounded-[17px]" />
           </div>
-          {p.tagline && <p className="mt-2 max-w-2xl text-lg text-ink-300">{p.tagline}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-400">
-            <span className="font-mono">/{p.slug}</span>
-            <a href={href.builder(p.owner)} className="hover:text-ink-100">
-              by <span className="font-mono">{p.realmPath || short(p.owner)}</span>
-            </a>
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="size-3.5" /> since {date(p.created)}
-            </span>
-            {p.link && (
-              <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
-                {p.link.replace(/^https?:\/\//, '').replace(/\/$/, '')} <ExternalLink className="size-3" />
-              </a>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {d.canPost && (
-            <button className="btn-primary" onClick={() => setShipping(true)}>
-              <Rocket className="size-4" /> Ship a release
-            </button>
-          )}
-          {isOwner && (
-            <button className="btn-ghost" onClick={() => setEditing(true)} aria-label="Edit project">
-              <Pencil className="size-4" /> Edit
-            </button>
-          )}
-          {!isOwner && (
-            <>
-              <button className={d.following ? 'btn-ghost' : 'btn-primary'} onClick={() => tx(d.following ? `Unfollowed ${p.name}` : `Following ${p.name}`, d.following ? 'Unfollow' : 'Follow', [p.slug])}>
-                {d.following ? <BellOff className="size-4" /> : <Bell className="size-4" />}
-                {d.following ? 'Following' : 'Follow'}
-              </button>
-              {!p.realmPath && (
-                <button className="btn-ghost border-emerald-400/20 text-emerald-300 hover:border-emerald-400/40" onClick={() => setTipping(true)}>
-                  <Coins className="size-4" /> Tip
-                </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CategoryBadge category={p.category} />
+              {p.realmPath && (
+                <span className="inline-flex items-center gap-1 rounded-[6px] bg-sky-400/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300 ring-1 ring-sky-400/20 ring-inset">
+                  <ShieldCheck className="size-3.5" /> Realm-owned
+                </span>
               )}
-            </>
-          )}
+              <span className="font-mono text-[11px] text-ink-400">/{p.slug}</span>
+            </div>
+            <h1 className="display mt-3 text-[clamp(2.2rem,4.6vw,3.4rem)]">{p.name}</h1>
+            {p.tagline && <p className="mt-3 max-w-2xl text-[16.5px] leading-relaxed text-ink-200">{p.tagline}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-ink-400">
+              <a href={href.builder(p.owner)} className="inline-flex items-center gap-2 hover:text-ink-100">
+                <Avatar seed={p.owner} size={20} rounded="rounded-[6px]" />
+                <span className="font-mono">{p.realmPath || short(p.owner)}</span>
+              </a>
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="size-3.5" /> since {date(p.created)}
+              </span>
+              {p.link && (
+                <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
+                  {p.link.replace(/^https?:\/\//, '').replace(/\/$/, '')} <ExternalLink className="size-3" />
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {d.canPost && (
+              <button className="btn-primary h-11" onClick={() => setShipping(true)}>
+                <Rocket className="size-4" /> Ship a release
+              </button>
+            )}
+            {isOwner && (
+              <button className="btn-ghost h-11" onClick={() => setEditing(true)} aria-label="Edit project">
+                <Pencil className="size-4" /> Edit
+              </button>
+            )}
+            {!isOwner && (
+              <>
+                <button className={`${d.following ? 'btn-ghost' : 'btn-primary'} h-11`} onClick={() => tx(d.following ? `Unfollowed ${p.name}` : `Following ${p.name}`, d.following ? 'Unfollow' : 'Follow', [p.slug])}>
+                  {d.following ? <BellOff className="size-4" /> : <Bell className="size-4" />}
+                  {d.following ? 'Following' : 'Follow'}
+                </button>
+                {!p.realmPath && (
+                  <button className="btn-ghost h-11 text-emerald-300" onClick={() => setTipping(true)}>
+                    <Coins className="size-4" /> Tip
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="relative grid grid-cols-2 gap-2.5 border-t border-white/[0.06] p-3 sm:p-4 md:grid-cols-5">
+          <Metric label="Streak" value={`${p.streak}w`} sub={`best ${p.bestStreak}w`} accent={p.streak > 0} />
+          <Metric label="Releases" value={p.releases} sub={p.latest ? `latest ${p.latest.version}` : 'none yet'} />
+          <Metric label="Followers" value={p.followers} />
+          <Metric label="Reactions" value={p.reactions} />
+          <Metric label="Tipped" value={gnot(p.tips)} sub="GNOT" />
         </div>
       </section>
 
-      <section className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatTile label="Streak" icon={<Flame className="size-3.5" />} value={`${p.streak}w`} accent={p.streak > 0} />
-        <StatTile label="Releases" value={p.releases} />
-        <StatTile label="Followers" icon={<Users className="size-3.5" />} value={p.followers} />
-        <StatTile label="Reactions" value={p.reactions} />
-        <StatTile label="Tipped" icon={<Coins className="size-3.5" />} value={`${gnot(p.tips)} GNOT`} />
-      </section>
-
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section>
-          <h2 className="display-sm mb-4 text-xl">Releases</h2>
+          <div className="mb-4 flex items-end justify-between px-1"><div><div className="eyebrow">Changelog</div><h2 className="display-sm mt-2.5 text-[22px]">Releases <span className="text-ink-400">· {p.releases}</span></h2></div></div>
           {releases.error && <ErrorBox message={releases.error} />}
           <div className="space-y-3">
             {releases.items.map((r) => (
@@ -228,8 +249,9 @@ export function ProjectPage({ slug }: { slug: string }) {
         </section>
 
         <aside className="space-y-6">
-          <div className="card p-5">
-            <h3 className="label mb-4">Shipping activity</h3>
+          <div className="stage p-5">
+            <PanelHead icon={<Flame />} title="Shipping activity" sub="Releases per day" />
+            <div className="mt-5" />
             <Heatmap heat={d.heat} weeks={17} />
             <div className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-ink-400">
               <span>
@@ -240,8 +262,9 @@ export function ProjectPage({ slug }: { slug: string }) {
           </div>
           <Roadmap slug={p.slug} items={d.roadmap} canEdit={d.canPost} latestN={latestN} />
           {d.maintainers.length > 0 && (
-            <div className="card p-5">
-              <h3 className="label mb-3">Maintainers</h3>
+            <div className="stage p-5">
+              <PanelHead icon={<Users />} title="Maintainers" sub="Can post releases too" />
+              <div className="mt-4" />
               <div className="space-y-2">
                 {d.maintainers.map((m) => (
                   <a key={m} href={href.builder(m)} className="flex items-center gap-2 font-mono text-xs text-ink-300 hover:text-ink-100">

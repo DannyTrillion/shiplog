@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CATEGORY_LABEL, KIND_STYLE } from '../lib/format'
 import { PixelAvatar } from './Pixel'
 
@@ -87,11 +88,11 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     }
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal aria-label={title}>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={`animate-fade-up relative max-h-[92vh] w-full overflow-y-auto rounded-t-[6px] border border-white/10 bg-ink-850 shadow-2xl sm:rounded-[12px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-ink-850/95 px-6 py-4 backdrop-blur">
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal aria-label={title}>
+      <div className="animate-fade-in absolute inset-0 bg-black/80 backdrop-blur-md" onClick={onClose} />
+      <div className={`animate-fade-up relative max-h-[92vh] w-full overflow-y-auto rounded-t-[22px] border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:rounded-[22px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-ink-900/95 px-6 py-4 backdrop-blur">
           <h3 className="display-sm text-lg text-ink-100">{title}</h3>
           <button onClick={onClose} className="rounded-[8px] p-1.5 text-ink-400 transition hover:bg-white/5 hover:text-ink-100" aria-label="Close">
             <X className="size-4" />
@@ -99,7 +100,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         </div>
         <div className="px-6 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -161,11 +161,11 @@ export function Feed() {
             )}
 
             <div className="relative mt-4">
-              {res.items.length > 0 && <div className="absolute top-5 bottom-4 left-[15px] w-px bg-gradient-to-b from-brand-400/50 via-white/10 to-transparent" />}
+              {res.items.length > 0 && <div className="absolute top-5 bottom-4 left-[15px] w-px bg-gradient-to-b from-brand-400/30 via-white/[0.08] to-transparent" />}
               {groups.map((g) => (
                 <section key={g.label} className="relative">
                   <div className="flex items-center gap-3 py-4">
-                    <span className="relative z-10 grid size-[31px] place-items-center rounded-[10px] border border-brand-400/30 bg-ink-950 text-brand-300 shadow-[0_0_20px_-6px_rgb(27_225_255/0.6)]">
+                    <span className="relative z-10 grid size-[31px] place-items-center rounded-[10px] border border-brand-400/25 bg-ink-950 text-brand-300">
                       <CalendarDays className="size-3.5" />
                     </span>
                     <span className="font-mono text-[11.5px] font-medium tracking-[0.2em] text-ink-100 uppercase">{g.label}</span>
@@ -177,7 +177,7 @@ export function Feed() {
                   <div className="space-y-3 pl-11">
                     {g.items.map((r) => (
                       <div key={`${r.slug}/${r.n}`} className="relative">
-                        <span className="absolute top-8 -left-[33px] size-[9px] rounded-[3px] bg-brand-400 shadow-[0_0_12px_rgb(27_225_255/0.8)] ring-4 ring-ink-950" />
+                        <span className="absolute top-8 -left-[33px] size-[9px] rounded-[3px] bg-brand-400 ring-4 ring-ink-950" />
                         <ReleaseCard r={r} showProject />
                       </div>
                     ))}

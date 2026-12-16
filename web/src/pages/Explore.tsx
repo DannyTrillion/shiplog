@@ -78,7 +78,7 @@ function Featured({ items }: { items: Project[] }) {
         </div>
       </div>
       <div className="relative hidden md:block">
-        <div className="pointer-events-none absolute inset-6 rounded-full bg-brand-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute inset-10 rounded-full bg-brand-400/[0.07] blur-3xl" />
         <a
           href={href.project(p.slug)}
           key={p.slug}

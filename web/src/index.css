@@ -176,3 +176,10 @@ body {
 @keyframes skipper-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
 @keyframes skipper-wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-28deg); } 75% { transform: rotate(14deg); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Launch confetti: pixel squares falling and fading. */
+.launch-bit { animation-name: launch-bit; animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); animation-iteration-count: 1; animation-fill-mode: both; }
+@keyframes launch-bit {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift, 0px), 260px) rotate(200deg); }
+}

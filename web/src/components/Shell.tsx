@@ -205,7 +205,7 @@ function Sidebar({ route }: { route: Route }) {
           const on = n.match.includes(route.name)
           return (
             <a key={n.to} href={n.to} className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${on ? 'bg-white/[0.06] text-ink-100 ring-1 ring-white/[0.08]' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
-              <span className={`grid size-8 place-items-center rounded-[12px] ${on ? 'bg-brand-400 text-ink-950 shadow-[0_0_18px_-4px_rgb(27_225_255/0.7)]' : 'text-ink-300'}`}>
+              <span className={`grid size-8 place-items-center rounded-[12px] ${on ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
                 <n.icon className="size-[17px]" />
               </span>
               {n.label}
@@ -334,7 +334,7 @@ export function Footer({ compact }: { compact?: boolean }) {
 export function Toasts() {
   const { toasts, dismiss } = useApp()
   return (
-    <div className="pointer-events-none fixed right-4 bottom-24 z-[75] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
+    <div className="pointer-events-none fixed right-4 bottom-24 z-[90] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
         <div key={t.id} className="animate-fade-up pointer-events-auto flex gap-3 rounded-[12px] border border-white/10 bg-ink-850/95 p-4 shadow-2xl backdrop-blur">
           <div className="pt-0.5">
