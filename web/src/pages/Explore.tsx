@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronLeft, ChevronRight, LayoutGrid, List, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { LiveDot, Segments, Tape } from '../components/Decor'
+import { LiveDot, Segments, Ticker } from '../components/Decor'
 import { PixelCover, PixelAvatar } from '../components/Pixel'
 import { ProjectCard, ProjectSkeleton } from '../components/ProjectCard'
 import { Empty, ErrorBox } from '../components/ui'
@@ -112,22 +112,10 @@ export function Explore({ category, initialQuery }: { category?: string; initial
     for (const p of all.data?.items ?? []) c[p.category] = (c[p.category] ?? 0) + 1
     return c
   }, [all.data])
-  const tape = (feed.data?.items ?? []).map((r) => (
-    <span key={`${r.slug}/${r.n}`}>
-      <b className="font-bold">{r.projectName}</b> shipped <b className="font-mono font-bold">{r.version}</b>
-      {r.tips > 0 && (
-        <>
-          {' '}
-          · <b className="font-bold">{gnot(r.tips)} GNOT</b> tipped
-        </>
-      )}
-    </span>
-  ))
-
   return (
     <div className="space-y-6">
       {!category && !initialQuery && <Featured items={featured.data?.items ?? []} />}
-      {!category && !initialQuery && <Tape items={tape} />}
+      {!category && !initialQuery && <Ticker releases={feed.data?.items ?? []} />}
 
       <div className="flex flex-col gap-3 pt-2">
         <div className="scrollbar-none flex gap-1 overflow-x-auto rounded-[4px] border border-white/[0.07] bg-ink-900 p-1">

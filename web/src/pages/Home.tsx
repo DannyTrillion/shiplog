@@ -1,6 +1,6 @@
 import { ArrowRight, Code2, Coins, Flame, Radio, Rocket, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 import { Suspense, lazy, useMemo, useState } from 'react'
-import { NextChip, SectionHead, Segments, Tape } from '../components/Decor'
+import { NextChip, SectionHead, Segments, Ticker } from '../components/Decor'
 import { Heatmap } from '../components/Heatmap'
 import { PixelAvatar, PixelCover } from '../components/Pixel'
 import { ReactionBar } from '../components/Release'
@@ -367,24 +367,9 @@ export function Home() {
     return [...list].sort((a, b) => totalReactions(b) - totalReactions(a))[0]
   }, [viewerFeed.data, releases])
 
-  const tape = releases.flatMap((r) => {
-    const items = [
-      <span key="s">
-        <b className="font-bold">{r.projectName}</b> shipped <b className="font-mono font-bold">{r.version}</b>
-      </span>,
-    ]
-    if (r.tips > 0)
-      items.push(
-        <span key="t">
-          <b className="font-bold">{gnot(r.tips)} GNOT</b> tipped to <b className="font-bold">{r.projectName}</b>
-        </span>,
-      )
-    return items
-  })
-
   const top = streaks.data?.items.filter((p) => p.streak > 0) ?? []
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen overflow-x-clip">
       {/* One harbor behind the whole page; the camera tours it as you scroll. */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <Suspense fallback={null}>
@@ -403,8 +388,8 @@ export function Home() {
             <div className="pointer-events-auto rounded-[4px] border border-rose-400/20 bg-rose-950/80 px-5 py-4 text-sm text-rose-200 backdrop-blur">{stats.error}. Switch networks from the app, or check back soon.</div>
           </div>
         )}
-        <div className="pointer-events-auto relative mx-auto -mt-4 max-w-6xl px-4 sm:px-6">
-          <Tape items={tape} />
+        <div className="pointer-events-auto relative">
+          <Ticker releases={releases} bleed label={`${releases.length} latest releases`} />
         </div>
 
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -482,7 +467,10 @@ export function Home() {
 // of the harbor. The section's heading sits at the bottom, over the world.
 function Stop({ stop, children }: { stop: string; children: React.ReactNode }) {
   return (
-    <div data-stop={stop} className="flex min-h-[88svh] flex-col justify-end pb-10 [&_.eyebrow]:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] [&_h2]:drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] [&_p]:text-ink-200 [&_p]:drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+    <div data-stop={stop} className="relative isolate flex min-h-[88svh] flex-col justify-end pb-10 [&_.eyebrow]:text-ink-100 [&_p]:text-[16.5px] [&_p]:text-ink-100">
+      {/* A dark wash that rises behind the heading, edge to edge, so the copy
+          reads on black while the world stays visible above it. */}
+      <div className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[linear-gradient(0deg,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.78)_22%,rgb(0_0_0/0.35)_48%,transparent_68%)]" />
       {children}
     </div>
   )

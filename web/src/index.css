@@ -147,14 +147,6 @@ body {
   @apply inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 text-[11px] font-semibold;
 }
 
-/* Gold tape ticker. */
-.tape {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / 0.06) 22px 23px),
-    linear-gradient(180deg, #62ecff, #1be1ff);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.12), 0 18px 40px -22px rgb(27 225 255 / 0.6);
-}
-
 /* Markdown notes. */
 .prose-notes { @apply text-[15px] leading-relaxed text-ink-200; }
 .prose-notes p { @apply my-2; }

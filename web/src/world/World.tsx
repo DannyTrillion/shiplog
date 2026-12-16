@@ -147,7 +147,7 @@ function useLabel(anchor: React.RefObject<THREE.Object3D | null>, lift: number, 
     const dist = v.distanceTo(camera.position)
     v.project(camera)
     const wide = size.width > size.height
-    const show = wide && dist < maxDist && v.z < 1 && v.x > -0.12 && v.x < 0.94 && v.y < 0.82 && v.y > -0.75
+    const show = wide && dist < maxDist && v.z < 1 && v.x > 0.24 && v.x < 0.94 && v.y < 0.82 && v.y > -0.75
     const o = show ? '1' : '0'
     if (el.style.opacity !== o) {
       el.style.opacity = o
@@ -718,7 +718,7 @@ function Plaza({ feed, top, labels }: { feed: Release[]; top: Project[]; labels:
 // The vault: the realm that passes tips through, with coins flowing out.
 // ---------------------------------------------------------------------------
 
-const COIN = new THREE.CylinderGeometry(0.55, 0.55, 0.14, 20).rotateX(Math.PI / 2)
+const COIN = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 20).rotateX(Math.PI / 2)
 
 function CoinFlow({ routes }: { routes: { from: V3; to: V3; h: number }[] }) {
   const ref = useRef<THREE.InstancedMesh>(null)
@@ -752,7 +752,7 @@ function CoinFlow({ routes }: { routes: { from: V3; to: V3; h: number }[] }) {
   if (!routes.length) return null
   return (
     <instancedMesh ref={ref} args={[COIN, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#1be1ff" emissive="#1be1ff" emissiveIntensity={0.9} metalness={0.6} roughness={0.25} />
+      <meshStandardMaterial color="#1be1ff" emissive="#1be1ff" emissiveIntensity={0.5} metalness={0.6} roughness={0.25} />
     </instancedMesh>
   )
 }
@@ -993,7 +993,7 @@ function Town({ projects, feed, top, tips, labels, lite }: Data & { labels: bool
   const latest = feed[0]
   const tipped = yards.filter((y) => (y.project?.tips ?? 0) > 0)
   const routes = useMemo(() => {
-    const to = (tipped.length ? tipped : yards.slice(0, 2)).map((y) => ({ from: [VAULT[0], QY + 10, VAULT[2]] as V3, to: [y.x - 3.4, QY + 4, -4.4] as V3, h: 9 }))
+    const to = (tipped.length ? tipped : yards.slice(0, 2)).map((y) => ({ from: [VAULT[0], QY + 10, VAULT[2]] as V3, to: [y.x - 3.4, QY + 4, -4.4] as V3, h: 5 }))
     // Fans' tips arrive from out on the water.
     to.push({ from: [52, 1, 46], to: [VAULT[0], QY + 10, VAULT[2]], h: 12 })
     return to
