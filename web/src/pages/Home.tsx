@@ -1,8 +1,8 @@
-import { ArrowRight, Code2, Coins, Flame, Rocket, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowRight, Code2, Coins, Flame, Radio, Rocket, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { NextChip, SectionHead, Segments, Tape } from '../components/Decor'
 import { Heatmap } from '../components/Heatmap'
-import { LogoMark, PixelAvatar, PixelCover } from '../components/Pixel'
+import { PixelAvatar, PixelCover } from '../components/Pixel'
 import { ReactionBar } from '../components/Release'
 import { Footer, LandingNav } from '../components/Shell'
 import { KindBadge } from '../components/ui'
@@ -12,36 +12,42 @@ import { Markdown } from '../lib/markdown'
 import { href } from '../lib/router'
 import type { Meta, Page as PageOf, Project, Release, Stats } from '../lib/types'
 
-function Hero({ stats, feed }: { stats?: Stats; feed: Release[] }) {
-  const deck = feed.slice(0, 3)
-  return (
-    <section className="relative overflow-hidden pt-28 pb-16 sm:pt-36">
-      {/* Backdrop: gold glow, dot field and a giant ghost of the mark. */}
-      <div className="dots-gold pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]" />
-      <div className="pointer-events-none absolute -top-40 right-[-10%] h-[640px] w-[820px] rounded-full bg-[radial-gradient(closest-side,rgb(255_210_7/0.16),transparent)]" />
-      <div className="pointer-events-none absolute top-10 right-[-14%] opacity-[0.035]">
-        <LogoMark size={620} />
-      </div>
+const Harbor = lazy(() => import('../components/Harbor'))
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.35fr_1fr]">
-        <div>
-          <a href={href.feed()} className="animate-fade-up inline-flex items-center gap-2 rounded-[10px] border border-brand-400/25 bg-brand-400/[0.06] py-1.5 pr-3 pl-2 font-mono text-[11px] tracking-[0.12em] text-brand-200 uppercase">
+function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; projects: Project[] }) {
+  const ref = useRef<HTMLElement>(null)
+  const latest = feed[0]
+  return (
+    <section ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col overflow-hidden">
+      {/* Sky: deep night overhead, warm dusk at the horizon. */}
+      <div className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,#07070a_0%,#120f0b_45%,#3a2608_78%,#5a3a08_100%)]" />
+      <div className="absolute -z-20 h-[520px] w-[900px] rounded-full bg-[radial-gradient(closest-side,rgb(255_190_70/0.28),transparent)] blur-2xl" style={{ left: '8%', top: '28%' }} />
+      <div className="absolute inset-0 -z-10">
+        <Suspense fallback={null}>{projects.length > 0 && <Harbor projects={projects} latest={latest} eventSource={ref} />}</Suspense>
+      </div>
+      {/* Legibility: shade behind the copy and fade into the page. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(14_14_13/0.92)_0%,rgb(14_14_13/0.55)_38%,transparent_62%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-950 to-transparent" />
+
+      <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
+        <div className="max-w-3xl">
+          <a href={href.feed()} className="animate-fade-up pointer-events-auto inline-flex items-center gap-2 rounded-[10px] border border-brand-400/25 bg-ink-950/60 py-1.5 pr-3 pl-2 font-mono text-[11px] tracking-[0.12em] text-brand-200 uppercase backdrop-blur">
             <span className="relative flex size-2">
               <span className="absolute inset-0 animate-ping rounded-[2px] bg-brand-400/70" />
               <span className="relative size-2 rounded-[2px] bg-brand-400" />
             </span>
             {stats ? `${stats.releasesThisWeek} shipped this week` : 'Live on Gno.land'}
           </a>
-          <h1 className="display animate-fade-up mt-6 text-[clamp(2.6rem,5.2vw,4.6rem)] whitespace-nowrap max-sm:whitespace-normal" style={{ animationDelay: '60ms' }}>
+          <h1 className="display animate-fade-up mt-6 text-[clamp(2.6rem,5.4vw,4.9rem)] whitespace-nowrap max-sm:whitespace-normal drop-shadow-[0_4px_30px_rgba(0,0,0,0.6)]" style={{ animationDelay: '60ms' }}>
             Ship in public.
             <br />
             <span className="hl">Proven on-chain.</span>
           </h1>
-          <p className="animate-fade-up mt-6 max-w-lg text-[17px] leading-relaxed text-ink-300" style={{ animationDelay: '120ms' }}>
-            Shiplog is the changelog for everything built on Gno.land. Every release is a transaction: timestamped, signed and permanent. Build a streak, share a roadmap,
-            get tipped in GNOT.
+          <p className="animate-fade-up mt-6 max-w-lg text-[17px] leading-relaxed text-ink-200" style={{ animationDelay: '120ms' }}>
+            Shiplog is the changelog for everything built on Gno.land. Every release is a transaction: timestamped, signed and permanent. Build a streak, share a
+            roadmap, get tipped in GNOT.
           </p>
-          <div className="animate-fade-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: '180ms' }}>
+          <div className="animate-fade-up pointer-events-auto mt-8 flex flex-wrap gap-3" style={{ animationDelay: '180ms' }}>
             <a href={href.explore()} className="btn-ghost h-12 px-5 text-[15px]">
               Explore projects
             </a>
@@ -49,65 +55,44 @@ function Hero({ stats, feed }: { stats?: Stats; feed: Release[] }) {
               Launch yours <ArrowRight className="size-4" />
             </a>
           </div>
-          <div className="animate-fade-up mt-10 grid max-w-lg grid-cols-4 gap-px overflow-hidden rounded-[16px] border border-white/[0.07] bg-white/[0.06]" style={{ animationDelay: '240ms' }}>
+          <a
+            href={href.feed()}
+            className="brackets animate-fade-up pointer-events-auto mt-5 flex w-fit items-center gap-3 rounded-[14px] border border-white/[0.1] bg-ink-950/70 py-2 pr-3 pl-2 backdrop-blur transition hover:border-brand-400/40"
+            style={{ animationDelay: '240ms' }}
+          >
+            <span className="grid size-10 place-items-center rounded-[10px] bg-ink-850 text-brand-400 ring-1 ring-white/10">
+              <Radio className="size-5" />
+            </span>
+            <span className="display-sm text-[16px]">Live feed</span>
+            <span className="ml-2 flex gap-1">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className={`size-2.5 rounded-[2px] ${i < Math.min(6, stats?.releasesThisWeek ?? 0) ? 'bg-brand-400' : 'border border-brand-400/40'}`} />
+              ))}
+            </span>
+            <ArrowRight className="ml-1 size-4 text-brand-400" />
+          </a>
+        </div>
+      </div>
+
+      <div className="pointer-events-none relative mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="pointer-events-auto grid grid-cols-4 gap-px overflow-hidden rounded-[16px] border border-white/[0.08] bg-white/[0.06] backdrop-blur">
             {[
               [stats ? compact(stats.projects) : '—', 'Projects'],
               [stats ? compact(stats.releases) : '—', 'Releases'],
               [stats ? compact(stats.builders) : '—', 'Builders'],
               [stats ? gnot(stats.tips) : '—', 'GNOT tipped'],
             ].map(([v, l]) => (
-              <div key={l} className="bg-ink-900 px-3 py-3.5">
+              <div key={l} className="bg-ink-950/75 px-4 py-3">
                 <div className="display-sm text-2xl tabular-nums">{v}</div>
                 <div className="mt-0.5 font-mono text-[9.5px] tracking-[0.16em] text-ink-400 uppercase">{l}</div>
               </div>
             ))}
           </div>
+          <div className="pointer-events-auto">
+            <NextChip n="01" kicker="Ship" title="Every release, on the record" to="#ship" icon={<Rocket className="size-5" />} />
+          </div>
         </div>
-
-        {/* A fanned deck of the latest real releases. */}
-        <div className="relative hidden h-[520px] lg:block">
-          {deck.map((r, i) => {
-            const k = KIND_STYLE[r.kind]
-            const pos = [
-              'right-[10%] top-[0%] -rotate-[7deg] z-10 opacity-60',
-              'right-[-2%] top-[9%] rotate-[5deg] z-20 opacity-80',
-              'right-[4%] top-[24%] -rotate-[1.5deg] z-30',
-            ][2 - i]
-            return (
-              <a
-                key={`${r.slug}/${r.n}`}
-                href={href.release(r.slug, r.n)}
-                className={`card animate-fade-up absolute w-[340px] p-2 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] transition duration-300 hover:z-40 hover:rotate-0 hover:opacity-100 ${pos}`}
-                style={{ animationDelay: `${200 + i * 90}ms` }}
-              >
-                <PixelCover seed={r.slug} className="h-44 rounded-[13px]">
-                  <span className="pill absolute top-2.5 left-2.5 bg-ink-950/80 text-ink-100">
-                    <span className="size-1.5 rounded-[1px] bg-brand-400" /> {ago(r.at)}
-                  </span>
-                  {k && <span className="absolute top-2.5 right-2.5"><KindBadge kind={r.kind} /></span>}
-                </PixelCover>
-                <div className="px-2.5 pt-3 pb-2">
-                  <div className="flex items-center gap-2 text-[12px] text-ink-400">
-                    <span className="font-semibold text-ink-200">{r.projectName}</span>
-                    <span className="font-mono">{r.version}</span>
-                  </div>
-                  <div className="display-sm mt-1 truncate text-[18px]">{r.title}</div>
-                  <div className="mt-2.5 flex gap-1.5 text-xs text-ink-300">
-                    {(['rocket', 'fire', 'heart'] as const).map((x) => (
-                      <span key={x} className="rounded-[7px] bg-ink-950 px-2 py-1 ring-1 ring-white/10">
-                        {x === 'rocket' ? '🚀' : x === 'fire' ? '🔥' : '❤️'} {r.reactions[x]}
-                      </span>
-                    ))}
-                    {r.tips > 0 && <span className="ml-auto rounded-[7px] bg-emerald-400/10 px-2 py-1 font-semibold text-emerald-300">{gnot(r.tips)} GNOT</span>}
-                  </div>
-                </div>
-              </a>
-            )
-          })}
-        </div>
-      </div>
-      <div className="relative mx-auto mt-14 max-w-6xl px-4 sm:px-6">
-        <NextChip n="01" kicker="Ship" title="Every release, on the record" to="#ship" icon={<Rocket className="size-5" />} />
       </div>
     </section>
   )
@@ -411,13 +396,13 @@ export function Home() {
   return (
     <div className="min-h-screen">
       <LandingNav />
-      <Hero stats={stats.data} feed={releases} />
+      <Hero stats={stats.data} feed={releases} projects={trending.data?.items ?? []} />
       {stats.error && (
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="rounded-[16px] border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">{stats.error}. Switch networks from the app, or check back soon.</div>
         </div>
       )}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="relative z-10 mx-auto -mt-4 max-w-6xl px-4 sm:px-6">
         <Tape items={tape} />
       </div>
 
