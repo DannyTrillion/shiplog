@@ -6,6 +6,9 @@
 # Example:
 #   ./deploy.sh testnet mykey https://github.com/me/shiplog
 #
+# Code on chain can't be replaced. To publish a new version next to an old
+# one, set PATH_SUFFIX, e.g. PATH_SUFFIX=/v2 deploys .../shiplog/v2.
+#
 # gnokey asks for the key's password. To run without a prompt, put the password
 # in a file and set GNOKEY_PASSWORD_FILE=/path/to/file.
 #
@@ -30,6 +33,7 @@ esac
 GNOKEY="${GNOKEY:-$(command -v gnokey || echo "$HOME/gno-tools/bin/gnokey")}"
 GAS_FEE="${GAS_FEE:-1500000ugnot}"
 GAS_WANTED="${GAS_WANTED:-150000000}"
+SFX="${PATH_SUFFIX:-}"
 
 ADDR="$("$GNOKEY" list | awk -v k="$KEY" '$2==k {for (i=1;i<=NF;i++) if ($i=="addr:") print $(i+1)}')"
 if [[ -z "$ADDR" ]]; then
@@ -48,9 +52,9 @@ rm -f "${BUILD:?}"/*/*_test.gno  # tests stay in the repo; no need to pay storag
 # Rewrite package paths and the repo link.
 for f in "$BUILD"/*/*.gno "$BUILD"/*/gnomod.toml; do
   sed -i.bak \
-    -e "s#gno.land/r/demo/shiplog#gno.land/r/$ADDR/shiplog#g" \
-    -e "s#gno.land/r/demo/shipbot#gno.land/r/$ADDR/shipbot#g" \
-    -e "s#r/demo/shiplog#r/$ADDR/shiplog#g" \
+    -e "s#gno.land/r/demo/shiplog#gno.land/r/$ADDR/shiplog$SFX#g" \
+    -e "s#gno.land/r/demo/shipbot#gno.land/r/$ADDR/shipbot$SFX#g" \
+    -e "s#r/demo/shiplog#r/$ADDR/shiplog$SFX#g" \
     -e "s#https://github.com/REPLACE_ME/shiplog#$REPO#g" \
     "$f"
   rm -f "$f.bak"
@@ -67,7 +71,7 @@ echo
 
 deploy() {
   local name="$1"
-  local path="gno.land/r/$ADDR/$name"
+  local path="gno.land/r/$ADDR/$name$SFX"
   echo "==> Deploying $path"
   local args=(maketx addpkg
     -pkgpath "$path"
@@ -80,7 +84,7 @@ deploy() {
   else
     "$GNOKEY" "${args[@]}" "$KEY"
   fi
-  echo "    Page:   $WEB/r/$ADDR/$name"
+  echo "    Page:   $WEB/r/$ADDR/$name$SFX"
   echo "    Status: $GPAS (search $path)"
   echo
 }

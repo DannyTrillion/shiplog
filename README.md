@@ -10,8 +10,8 @@ Realms can post too. A realm that registers a project owns it: only that realm's
 |---|---|
 | Web app | https://dannytrillion.github.io/shiplog/ |
 | Mainnet | `gno.land/r/<address>/shiplog`: *link added after deploy* |
-| Testnet (onyx-1) | [`gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shiplog`](https://onyx.testnets.gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shiplog) |
-| Example realm (testnet) | [`gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shipbot`](https://onyx.testnets.gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shipbot) |
+| Testnet (onyx-1) | [`gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shiplog/v2`](https://onyx.testnets.gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shiplog/v2) |
+| Example realm (testnet) | [`gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shipbot/v2`](https://onyx.testnets.gno.land/r/g1akyma4z45flcfxh0ys037qpks5rp99txjgf9n4/shipbot/v2) |
 | Demo video | *link* |
 
 ## Why

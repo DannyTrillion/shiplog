@@ -56,8 +56,8 @@ export function BuilderPage({ addr }: { addr: string }) {
             <StatTile label="Shipped" value={d.shipped} accent />
             <StatTile label="Best streak" value={`${d.bestStreak}w`} />
             <StatTile label="Reactions" value={d.reactions} />
-            <StatTile label="Tips received" value={gnot(d.received)} />
-            <StatTile label="Tips given" value={gnot(d.given)} />
+            <StatTile label="Tips received" value={`${gnot(d.received)} GNOT`} />
+            <StatTile label="Tips given" value={`${gnot(d.given)} GNOT`} />
           </>
         ) : (
           Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-[78px] rounded-2xl" />)

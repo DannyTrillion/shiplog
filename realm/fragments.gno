@@ -285,11 +285,13 @@ func reactionBar(p *Project, r *Release) string {
 		}
 		parts = append(parts, button(txlink.Call("React", "slug", p.Slug, "n", strconv.Itoa(r.N), "reaction", k), label, "outline"))
 	}
-	tip := "💸 Tip"
-	if r.Tips > 0 {
-		tip += " · " + gnotText(r.Tips)
+	if p.RealmPath == "" { // realm-owned projects can't receive tips
+		tip := "💸 Tip"
+		if r.Tips > 0 {
+			tip += " · " + gnotText(r.Tips)
+		}
+		parts = append(parts, button(txlink.Call("Tip", "slug", p.Slug, "n", strconv.Itoa(r.N)), tip, "outline"))
 	}
-	parts = append(parts, button(txlink.Call("Tip", "slug", p.Slug, "n", strconv.Itoa(r.N)), tip, "outline"))
 	return strings.Join(parts, " ")
 }
 

@@ -1,10 +1,10 @@
-import { Eye, PencilLine, Rocket } from 'lucide-react'
+import { Eye, PencilLine, Rocket, UserMinus, UserPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp } from '../lib/app'
-import { CATEGORY_LABEL, KIND_STYLE } from '../lib/format'
+import { CATEGORY_LABEL, KIND_STYLE, short } from '../lib/format'
 import { Markdown } from '../lib/markdown'
 import type { Project } from '../lib/types'
-import { Field, Modal } from './ui'
+import { Avatar, Field, Modal } from './ui'
 
 function bumpVersion(v: string | undefined): string {
   if (!v) return 'v0.1.0'
@@ -101,7 +101,19 @@ export function ShipModal({ open, onClose, project }: { open: boolean; onClose()
   )
 }
 
-export function EditProjectModal({ open, onClose, project }: { open: boolean; onClose(): void; project: Project }) {
+const isAddr = (a: string) => /^g1[02-9ac-hj-np-z]{38}$/.test(a.trim())
+
+export function EditProjectModal({
+  open,
+  onClose,
+  project,
+  maintainers,
+}: {
+  open: boolean
+  onClose(): void
+  project: Project
+  maintainers: string[]
+}) {
   const { tx } = useApp()
   const [f, setF] = useState(project)
   const [busy, setBusy] = useState(false)
@@ -138,7 +150,82 @@ export function EditProjectModal({ open, onClose, project }: { open: boolean; on
         <button className="btn-primary w-full py-3" disabled={busy || !f.name.trim()} onClick={save}>
           {busy ? 'Waiting for Adena…' : 'Save changes'}
         </button>
+        <Team project={project} maintainers={maintainers} onTransferred={onClose} />
       </div>
     </Modal>
+  )
+}
+
+// Team: maintainers can post releases and edit the roadmap; only the owner
+// changes the team or hands the project over.
+function Team({ project, maintainers, onTransferred }: { project: Project; maintainers: string[]; onTransferred(): void }) {
+  const { tx } = useApp()
+  const [addr, setAddr] = useState('')
+  const [owner, setOwner] = useState('')
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const run = async (label: string, fn: string, args: string[]) => {
+    setBusy(true)
+    const ok = await tx(label, fn, args)
+    setBusy(false)
+    return ok
+  }
+  return (
+    <div className="space-y-4 border-t border-white/[0.06] pt-5">
+      <Field label="Maintainers" hint="Maintainers can ship releases and edit the roadmap. Up to 10.">
+        <div className="space-y-2">
+          {maintainers.map((m) => (
+            <div key={m} className="flex items-center justify-between gap-2 rounded-[10px] border border-white/[0.06] px-3 py-2">
+              <span className="flex items-center gap-2 font-mono text-xs text-ink-300">
+                <Avatar seed={m} size={20} rounded="rounded-md" /> {short(m)}
+              </span>
+              <button
+                className="rounded-md p-1 text-ink-400 hover:bg-white/5 hover:text-rose-300 disabled:opacity-40"
+                title="Remove maintainer"
+                disabled={busy}
+                onClick={() => run('Maintainer removed', 'RemoveMaintainer', [project.slug, m])}
+              >
+                <UserMinus className="size-4" />
+              </button>
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <input className="input font-mono text-xs" placeholder="g1… address" value={addr} onChange={(e) => setAddr(e.target.value)} />
+            <button
+              className="btn-ghost shrink-0"
+              disabled={busy || !isAddr(addr) || maintainers.length >= 10}
+              onClick={async () => {
+                if (await run('Maintainer added', 'AddMaintainer', [project.slug, addr.trim()])) setAddr('')
+              }}
+            >
+              <UserPlus className="size-4" /> Add
+            </button>
+          </div>
+        </div>
+      </Field>
+      <Field label="Transfer ownership" hint="The new owner gets full control, and you lose it. This can't be undone by you.">
+        <div className="flex gap-2">
+          <input
+            className="input font-mono text-xs"
+            placeholder="g1… new owner"
+            value={owner}
+            onChange={(e) => {
+              setOwner(e.target.value)
+              setConfirm(false)
+            }}
+          />
+          <button
+            className={`btn-ghost shrink-0 ${confirm ? 'border-rose-400/40 text-rose-300' : ''}`}
+            disabled={busy || !isAddr(owner) || owner.trim() === project.owner}
+            onClick={async () => {
+              if (!confirm) return setConfirm(true)
+              if (await run('Ownership transferred', 'TransferOwnership', [project.slug, owner.trim()])) onTransferred()
+            }}
+          >
+            {confirm ? 'Confirm transfer' : 'Transfer'}
+          </button>
+        </div>
+      </Field>
+    </div>
   )
 }

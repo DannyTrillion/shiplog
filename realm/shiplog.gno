@@ -135,6 +135,7 @@ var (
 	feed      = avl.NewTree() // seqid -> feedEntry (all releases, oldest first)
 	globalDay = avl.NewTree() // padded unix day -> int (all projects)
 	builders  = avl.NewTree() // address -> *Builder
+	versions  = avl.NewTree() // "slug/version" -> release number
 	feedID    seqid.ID
 
 	totalReactions int
@@ -241,6 +242,9 @@ func Ship(cur realm, slug, version, kind, title, notes, link string) int {
 	if version == "" || len(version) > maxVersionLen || strings.ContainsAny(version, " \t\r\n") {
 		panic("shiplog: version must be 1-" + strconv.Itoa(maxVersionLen) + " characters, no spaces")
 	}
+	if versions.Has(slug + "/" + version) {
+		panic("shiplog: " + slug + " already shipped " + version)
+	}
 	kind = mustKind(kind)
 	title = mustText("title", title, 1, maxTitleLen)
 	if len(notes) > maxNotesLen {
@@ -263,6 +267,7 @@ func Ship(cur realm, slug, version, kind, title, notes, link string) int {
 		Height:    runtime.ChainHeight(),
 	}
 	p.releases.Set(padInt(n), r)
+	versions.Set(slug+"/"+version, n)
 
 	day := padInt(int(now.Unix() / 86400))
 	bump(p.days, day)
@@ -382,6 +387,10 @@ func Tip(cur realm, slug string, n int) {
 	from := cur.Previous().Address()
 	if from == p.Owner {
 		panic("shiplog: you can't tip your own project")
+	}
+	if p.RealmPath != "" {
+		// The owner is a realm address: coins sent there could be stuck.
+		panic("shiplog: " + slug + " is run by a realm and can't receive tips")
 	}
 
 	bk := banker.NewBanker(banker.BankerTypeRealmSend, cur)

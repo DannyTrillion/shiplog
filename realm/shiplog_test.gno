@@ -88,6 +88,11 @@ func TestValidation(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "link must start", func(cur realm) {
 		Ship(cur, "valid-one", "v1", "fix", "Title", "", "ftp://x")
 	})
+	Ship(cross(cur), "valid-one", "v1", "", "First", "", "")
+	uassert.AbortsContains(t, cur, "already shipped v1", func(cur realm) {
+		Ship(cur, "valid-one", "v1", "", "Again", "", "")
+	})
+	Ship(cross(cur), "valid-one", "v2", "", "Second", "", "")
 	uassert.AbortsContains(t, cur, "category must be", func(cur realm) {
 		Register(cur, "bad-cat", "Name", "", "", "memes")
 	})
@@ -158,6 +163,13 @@ func TestRealmOwnedProject(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "only the owner or a maintainer", func(cur realm) {
 		Ship(cur, "shipbot", "v9", "", "Fake", "", "")
 	})
+
+	// Tips can't go to a realm address: the coins could get stuck there.
+	testing.SetOriginSend(chain.Coins{{"ugnot", 1000000}})
+	uassert.AbortsContains(t, cur, "run by a realm", func(cur realm) {
+		Tip(cur, "shipbot", 0)
+	})
+	testing.SetOriginSend(nil)
 
 	out := Render("p/shipbot")
 	uassert.True(t, strings.Contains(out, "Realm-verified"), "badge")

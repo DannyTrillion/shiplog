@@ -28,7 +28,7 @@ export const NETWORKS: Record<NetworkId, Network> = {
     chainId: 'onyx-1',
     rpc: 'https://rpc.onyx.testnets.gno.land:443',
     gnoweb: 'https://onyx.testnets.gno.land',
-    realm: import.meta.env.VITE_REALM_TESTNET ?? `gno.land/r/${OWNER}/shiplog`,
+    realm: import.meta.env.VITE_REALM_TESTNET ?? `gno.land/r/${OWNER}/shiplog/v2`,
   },
   local: {
     id: 'local',

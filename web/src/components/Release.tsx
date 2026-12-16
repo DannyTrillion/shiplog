@@ -33,7 +33,8 @@ export function ReactionBar({ r, owner }: { r: Release; owner?: string }) {
     }
   }
 
-  const canTip = !owner || !address || owner !== address
+  // Realm-owned projects can't receive tips (the realm couldn't spend them).
+  const canTip = !r.realmPath && (!owner || !address || owner !== address)
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -110,11 +111,12 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
               <Markdown source={r.notes} />
             </div>
             {!expanded && long && (
-              <div className="absolute inset-x-0 bottom-0 flex h-16 items-end bg-gradient-to-t from-ink-850 to-transparent">
-                <button onClick={() => setExpanded(true)} className="text-xs font-semibold text-brand-300 hover:text-brand-200">
+              <>
+                <div className="pointer-events-none absolute inset-x-0 bottom-6 h-14 bg-gradient-to-t from-ink-850 to-transparent" />
+                <button onClick={() => setExpanded(true)} className="mt-1 text-xs font-semibold text-brand-300 hover:text-brand-200">
                   Read more
                 </button>
-              </div>
+              </>
             )}
           </div>
         )}

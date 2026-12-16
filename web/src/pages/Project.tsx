@@ -176,9 +176,11 @@ export function ProjectPage({ slug }: { slug: string }) {
                 {d.following ? <BellOff className="size-4" /> : <Bell className="size-4" />}
                 {d.following ? 'Following' : 'Follow'}
               </button>
-              <button className="btn-ghost border-emerald-400/20 text-emerald-300 hover:border-emerald-400/40" onClick={() => setTipping(true)}>
-                <Coins className="size-4" /> Tip
-              </button>
+              {!p.realmPath && (
+                <button className="btn-ghost border-emerald-400/20 text-emerald-300 hover:border-emerald-400/40" onClick={() => setTipping(true)}>
+                  <Coins className="size-4" /> Tip
+                </button>
+              )}
             </>
           )}
         </div>
@@ -189,7 +191,7 @@ export function ProjectPage({ slug }: { slug: string }) {
         <StatTile label="Releases" value={p.releases} />
         <StatTile label="Followers" icon={<Users className="size-3.5" />} value={p.followers} />
         <StatTile label="Reactions" value={p.reactions} />
-        <StatTile label="Tipped" icon={<Coins className="size-3.5" />} value={gnot(p.tips)} />
+        <StatTile label="Tipped" icon={<Coins className="size-3.5" />} value={`${gnot(p.tips)} GNOT`} />
       </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_340px]">
@@ -253,7 +255,7 @@ export function ProjectPage({ slug }: { slug: string }) {
       </div>
 
       <ShipModal open={shipping} onClose={() => setShipping(false)} project={p} />
-      <EditProjectModal open={editing} onClose={() => setEditing(false)} project={p} />
+      <EditProjectModal open={editing} onClose={() => setEditing(false)} project={p} maintainers={d.maintainers} />
       <TipModal open={tipping} onClose={() => setTipping(false)} slug={p.slug} n={0} name={p.name} />
     </Page>
   )
