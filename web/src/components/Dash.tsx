@@ -4,12 +4,19 @@ import { compact, gnot } from '../lib/format'
 import type { Stats } from '../lib/types'
 import { LiveDot } from './Decor'
 
-// Backdrop: a faint cyan glow and blueprint grid behind every app page.
+// Backdrop: the quiet texture behind every app page. A fine dot field that
+// fades out from the top, two soft pools of light, and a whisper of grain.
+const GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")"
+
 export function Backdrop() {
   return (
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-      <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(55%_100%_at_60%_0%,rgb(27_225_255/0.045),transparent_70%)]" />
-      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)] [background-image:linear-gradient(rgb(255_255_255/0.02)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.02)_1px,transparent_1px)] [background-size:64px_64px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(70%_55%_at_65%_-5%,rgb(27_225_255/0.07),transparent_70%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(45%_40%_at_0%_100%,rgb(255_255_255/0.025),transparent_70%)]" />
+      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/0.4)_60%,rgb(0_0_0/0.3))] [background-image:radial-gradient(rgb(255_255_255/0.065)_1px,transparent_1.3px)] [background-size:26px_26px]" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/25 to-transparent" />
+      <div className="absolute inset-0 opacity-[0.045] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
     </div>
   )
 }
