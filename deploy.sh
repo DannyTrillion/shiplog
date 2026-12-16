@@ -6,6 +6,9 @@
 # Example:
 #   ./deploy.sh testnet mykey https://github.com/me/shiplog
 #
+# gnokey asks for the key's password. To run without a prompt, put the password
+# in a file and set GNOKEY_PASSWORD_FILE=/path/to/file.
+#
 # The code lives under gno.land/r/demo/... for local development and tests.
 # This script copies it to build/<network>/, rewrites the package paths to
 # your address namespace (gno.land/r/<your g1 address>/...), and publishes it
@@ -25,8 +28,8 @@ case "$NETWORK" in
 esac
 
 GNOKEY="${GNOKEY:-$(command -v gnokey || echo "$HOME/gno-tools/bin/gnokey")}"
-GAS_FEE="${GAS_FEE:-1000000ugnot}"
-GAS_WANTED="${GAS_WANTED:-100000000}"
+GAS_FEE="${GAS_FEE:-1500000ugnot}"
+GAS_WANTED="${GAS_WANTED:-150000000}"
 
 ADDR="$("$GNOKEY" list | awk -v k="$KEY" '$2==k {for (i=1;i<=NF;i++) if ($i=="addr:") print $(i+1)}')"
 if [[ -z "$ADDR" ]]; then
@@ -66,12 +69,17 @@ deploy() {
   local name="$1"
   local path="gno.land/r/$ADDR/$name"
   echo "==> Deploying $path"
-  "$GNOKEY" maketx addpkg \
-    -pkgpath "$path" \
-    -pkgdir "$BUILD/$name" \
-    -gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" \
-    -broadcast -chainid "$CHAIN_ID" -remote "$REMOTE" \
-    "$KEY"
+  local args=(maketx addpkg
+    -pkgpath "$path"
+    -pkgdir "$BUILD/$name"
+    -gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED"
+    -broadcast -chainid "$CHAIN_ID" -remote "$REMOTE")
+  if [[ -n "${GNOKEY_PASSWORD_FILE:-}" ]]; then
+    # Non-interactive: read the keystore password from a file.
+    "$GNOKEY" "${args[@]}" -insecure-password-stdin "$KEY" < "$GNOKEY_PASSWORD_FILE"
+  else
+    "$GNOKEY" "${args[@]}" "$KEY"
+  fi
   echo "    Page:   $WEB/r/$ADDR/$name"
   echo "    Status: $GPAS (search $path)"
   echo
