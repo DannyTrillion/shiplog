@@ -16,7 +16,9 @@ const World = lazy(() => import('../world/World'))
 
 function Hero({ stats }: { stats?: Stats }) {
   return (
-    <section data-stop="hero" className="pointer-events-none relative flex min-h-[max(760px,100svh)] flex-col">
+    <section data-stop="hero" className="pointer-events-none relative isolate flex min-h-[max(760px,100svh)] flex-col">
+      {/* Shade the left of the town behind the hero copy only; it scrolls away with the hero. */}
+      <div className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[linear-gradient(90deg,rgb(0_0_0/0.8)_0%,rgb(0_0_0/0.38)_30%,transparent_52%)] [mask-image:linear-gradient(to_bottom,black_75%,transparent)] max-lg:bg-[linear-gradient(180deg,rgb(0_0_0/0.55),rgb(0_0_0/0.15)_40%,rgb(0_0_0/0.55))]" />
 
       <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
         <div className="relative isolate max-w-3xl">
@@ -372,7 +374,6 @@ export function Home() {
         <Suspense fallback={null}>
           <World projects={trending.data?.items ?? []} feed={releases} top={top} tips={stats.data?.tips ?? 0} />
         </Suspense>
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(0_0_0/0.8)_0%,rgb(0_0_0/0.38)_30%,transparent_52%)] max-lg:bg-[linear-gradient(180deg,rgb(0_0_0/0.55),rgb(0_0_0/0.15)_40%,rgb(0_0_0/0.55))]" />
       </div>
 
       <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_textarea]:pointer-events-auto">
@@ -464,10 +465,11 @@ export function Home() {
 // of the harbor. The section's heading sits at the bottom, over the world.
 function Stop({ stop, children }: { stop: string; children: React.ReactNode }) {
   return (
-    <div data-stop={stop} className="relative isolate flex min-h-[88svh] flex-col justify-end pb-10 [&_.eyebrow]:text-ink-100 [&_p]:text-[16.5px] [&_p]:text-ink-100">
-      {/* A dark wash that rises behind the heading, edge to edge, so the copy
-          reads on black while the world stays visible above it. */}
-      <div className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[linear-gradient(0deg,rgb(0_0_0/0.94)_0%,rgb(0_0_0/0.78)_22%,rgb(0_0_0/0.35)_48%,transparent_68%)]" />
+    <div data-stop={stop} className="relative isolate mb-14 flex min-h-[88svh] flex-col justify-end [&_.eyebrow]:text-ink-100 [&_p]:text-[16.5px] [&_p]:text-ink-100">
+      {/* An even wash, edge to edge: clear at the top so the town shows, dark
+          behind the heading, then fading out under the section so there is no
+          hard line where the content starts. */}
+      <div className="pointer-events-none absolute top-0 -bottom-56 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[linear-gradient(180deg,transparent_0%,rgb(0_0_0/0.3)_30%,rgb(0_0_0/0.82)_55%,rgb(0_0_0/0.82)_72%,rgb(0_0_0/0.45)_86%,transparent_100%)]" />
       {children}
     </div>
   )
