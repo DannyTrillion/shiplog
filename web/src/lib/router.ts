@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 // Hash routes work on any static host, GitHub Pages included.
 export type Route =
   | { name: 'home' }
-  | { name: 'explore'; category?: string }
+  | { name: 'explore'; category?: string; q?: string }
   | { name: 'feed' }
   | { name: 'leaderboard' }
   | { name: 'project'; slug: string }
@@ -13,13 +13,15 @@ export type Route =
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '').split('?')[0]
+  const [rawPath, rawQuery = ''] = hash.replace(/^#\/?/, '').split('?')
+  const path = rawPath
+  const query = new URLSearchParams(rawQuery)
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
   switch (parts[0] ?? '') {
     case '':
       return { name: 'home' }
     case 'explore':
-      return { name: 'explore', category: parts[1] }
+      return { name: 'explore', category: parts[1], q: query.get('q') ?? undefined }
     case 'feed':
       return { name: 'feed' }
     case 'leaderboard':
@@ -52,7 +54,7 @@ export function useRoute(): Route {
 
 export const href = {
   home: () => '#/',
-  explore: (category?: string) => (category ? `#/explore/${category}` : '#/explore'),
+  explore: (category?: string, q?: string) => (category ? `#/explore/${category}` : '#/explore') + (q ? `?q=${encodeURIComponent(q)}` : ''),
   feed: () => '#/feed',
   leaderboard: () => '#/leaderboard',
   project: (slug: string) => `#/p/${slug}`,

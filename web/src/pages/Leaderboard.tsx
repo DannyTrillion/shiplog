@@ -32,7 +32,7 @@ export function Leaderboard() {
           <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-400/25 to-orange-500/10 text-brand-300">
             <Trophy className="size-7" />
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">Leaderboard</h1>
+          <h1 className="display mt-4 text-[clamp(2rem,4vw,2.9rem)]">Leaderboard</h1>
           <p className="mt-2 text-ink-400">The builders who ship most often, and the projects people love.</p>
         </div>
 

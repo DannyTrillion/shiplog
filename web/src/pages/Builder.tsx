@@ -66,7 +66,7 @@ export function BuilderPage({ addr }: { addr: string }) {
 
       <section className="mt-12">
         <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-lg font-semibold">Achievements</h2>
+          <h2 className="display-sm text-xl">Achievements</h2>
           <span className="text-sm text-ink-400">
             {earned.size} / {all.length} unlocked
           </span>
@@ -90,7 +90,7 @@ export function BuilderPage({ addr }: { addr: string }) {
       </section>
 
       <section className="mt-12">
-        <h2 className="mb-4 text-lg font-semibold">Projects</h2>
+        <h2 className="display-sm mb-4 text-xl">Projects</h2>
         {d && d.projects.length === 0 && (
           <Empty
             title="No projects yet"
@@ -109,7 +109,7 @@ export function BuilderPage({ addr }: { addr: string }) {
 
       {d && d.following.length > 0 && (
         <section className="mt-12">
-          <h2 className="mb-4 text-lg font-semibold">Following</h2>
+          <h2 className="display-sm mb-4 text-xl">Following</h2>
           <div className="flex flex-wrap gap-2">
             {d.following.map((s) => (
               <a key={s} href={href.project(s)} className="inline-flex items-center gap-2 rounded-full border border-white/10 py-1 pr-3 pl-1 text-sm text-ink-200 hover:border-white/20">

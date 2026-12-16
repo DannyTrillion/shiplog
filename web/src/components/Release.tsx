@@ -45,10 +45,10 @@ export function ReactionBar({ r, owner }: { r: Release; owner?: string }) {
             key={x.id}
             onClick={() => toggle(x.id)}
             title={x.label}
-            className={`group inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-sm transition ${
+            className={`group inline-flex h-8 items-center gap-1.5 rounded-[9px] border px-2.5 text-sm transition ${
               on
-                ? 'border-brand-400/40 bg-brand-400/10 text-brand-200'
-                : 'border-white/[0.08] bg-white/[0.02] text-ink-300 hover:border-white/20 hover:bg-white/[0.05]'
+                ? 'border-brand-400/50 bg-brand-400/12 text-brand-200 shadow-[inset_0_0_0_1px_rgb(255_210_7/0.15)]'
+                : 'border-white/[0.08] bg-ink-950/60 text-ink-300 hover:border-white/20'
             }`}
           >
             <span className={`text-[15px] leading-none transition group-hover:scale-110 ${popped === x.id ? 'animate-pop' : ''}`}>{x.emoji}</span>
@@ -59,7 +59,7 @@ export function ReactionBar({ r, owner }: { r: Release; owner?: string }) {
       {canTip && (
         <button
           onClick={() => setTipping(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-3 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/40 hover:bg-emerald-400/10"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-emerald-400/25 bg-emerald-400/[0.07] px-3 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-400/10"
         >
           <Coins className="size-3.5" />
           {r.tips > 0 ? `${gnot(r.tips)} GNOT` : 'Tip'}
@@ -82,7 +82,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
     <article className="card card-hover animate-fade-up overflow-hidden">
       <div className="p-5">
         <div className="flex items-start gap-3">
-          {showProject && <Avatar seed={r.slug} label={r.projectName} size={40} />}
+          {showProject && <Avatar seed={r.slug} label={r.projectName} size={44} />}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {showProject && (
@@ -90,7 +90,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
                   {r.projectName}
                 </a>
               )}
-              <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-xs text-ink-200">{r.version}</span>
+              <span className="rounded-md bg-ink-950 px-1.5 py-0.5 font-mono text-xs text-ink-200 ring-1 ring-white/10">{r.version}</span>
               <KindBadge kind={r.kind} />
               {r.realmPath && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-300" title={`Posted by the realm ${r.realmPath}`}>
@@ -99,18 +99,18 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
               )}
               <span className="text-xs text-ink-400">· {ago(r.at)}</span>
             </div>
-            <a href={href.release(r.slug, r.n)} className="mt-1.5 block text-[17px] font-semibold leading-snug tracking-tight text-ink-100 hover:text-brand-200">
+            <a href={href.release(r.slug, r.n)} className="display-sm mt-1.5 block text-[19px] leading-snug text-ink-100 hover:text-brand-300">
               {r.title}
             </a>
           </div>
         </div>
         {r.notes && (
-          <div className={`relative mt-3 ${showProject ? 'sm:pl-[52px]' : ''}`}>
+          <div className={`relative mt-3 ${showProject ? 'sm:pl-[56px]' : ''}`}>
             <div className={!expanded && long ? 'max-h-36 overflow-hidden' : ''}>
               <Markdown source={r.notes} />
             </div>
             {!expanded && long && (
-              <div className="absolute inset-x-0 bottom-0 flex h-16 items-end bg-gradient-to-t from-ink-900 to-transparent">
+              <div className="absolute inset-x-0 bottom-0 flex h-16 items-end bg-gradient-to-t from-ink-850 to-transparent">
                 <button onClick={() => setExpanded(true)} className="text-xs font-semibold text-brand-300 hover:text-brand-200">
                   Read more
                 </button>
@@ -118,7 +118,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
             )}
           </div>
         )}
-        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 ${showProject ? 'sm:pl-[52px]' : ''}`}>
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 ${showProject ? 'sm:pl-[56px]' : ''}`}>
           <ReactionBar r={r} owner={owner} />
           <div className="flex items-center gap-3 text-xs text-ink-400">
             {r.link && (

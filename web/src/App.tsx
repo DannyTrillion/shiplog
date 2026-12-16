@@ -1,4 +1,4 @@
-import { Footer, Header, Page, Toasts } from './components/Shell'
+import { AppFrame, Toasts } from './components/Shell'
 import { Empty } from './components/ui'
 import { AppProvider } from './lib/app'
 import { href, useRoute } from './lib/router'
@@ -13,13 +13,18 @@ import { ReleasePage } from './pages/ReleasePage'
 
 function Routes() {
   const route = useRoute()
+  if (route.name === 'home') {
+    return (
+      <>
+        <Home />
+        <Toasts />
+      </>
+    )
+  }
   let view
   switch (route.name) {
-    case 'home':
-      view = <Home />
-      break
     case 'explore':
-      view = <Explore key={route.category ?? ''} category={route.category} />
+      view = <Explore key={`${route.category ?? ''}?${route.q ?? ''}`} category={route.category} initialQuery={route.q} />
       break
     case 'feed':
       view = <Feed />
@@ -41,18 +46,21 @@ function Routes() {
       break
     default:
       view = (
-        <Page>
-          <Empty title="Page not found" action={<a className="btn-ghost" href={href.home()}>Go home</a>} />
-        </Page>
+        <Empty
+          title="Page not found"
+          action={
+            <a className="btn-ghost" href={href.home()}>
+              Go home
+            </a>
+          }
+        />
       )
   }
   return (
-    <div className="page-glow min-h-screen overflow-x-clip">
-      <Header route={route} />
-      {view}
-      <Footer />
+    <>
+      <AppFrame route={route}>{view}</AppFrame>
       <Toasts />
-    </div>
+    </>
   )
 }
 

@@ -135,7 +135,7 @@ export function ProjectPage({ slug }: { slug: string }) {
         <Avatar seed={p.slug} label={p.name} size={84} rounded="rounded-3xl" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{p.name}</h1>
+            <h1 className="display text-[clamp(2rem,4vw,2.9rem)]">{p.name}</h1>
             <CategoryBadge category={p.category} />
             {p.realmPath && (
               <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/10 px-2 py-0.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-400/20 ring-inset">
@@ -194,7 +194,7 @@ export function ProjectPage({ slug }: { slug: string }) {
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_340px]">
         <section>
-          <h2 className="mb-4 text-lg font-semibold">Releases</h2>
+          <h2 className="display-sm mb-4 text-xl">Releases</h2>
           {releases.error && <ErrorBox message={releases.error} />}
           <div className="space-y-3">
             {releases.items.map((r) => (
@@ -227,7 +227,7 @@ export function ProjectPage({ slug }: { slug: string }) {
 
         <aside className="space-y-6">
           <div className="card p-5">
-            <h3 className="mb-4 text-sm font-semibold">Shipping activity</h3>
+            <h3 className="label mb-4">Shipping activity</h3>
             <Heatmap heat={d.heat} weeks={17} />
             <div className="mt-4 flex justify-between border-t border-white/[0.06] pt-3 text-xs text-ink-400">
               <span>
@@ -239,7 +239,7 @@ export function ProjectPage({ slug }: { slug: string }) {
           <Roadmap slug={p.slug} items={d.roadmap} canEdit={d.canPost} latestN={latestN} />
           {d.maintainers.length > 0 && (
             <div className="card p-5">
-              <h3 className="mb-3 text-sm font-semibold">Maintainers</h3>
+              <h3 className="label mb-3">Maintainers</h3>
               <div className="space-y-2">
                 {d.maintainers.map((m) => (
                   <a key={m} href={href.builder(m)} className="flex items-center gap-2 font-mono text-xs text-ink-300 hover:text-ink-100">

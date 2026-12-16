@@ -23,7 +23,7 @@ export function Feed() {
             <Radio className="size-5" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Live feed</h1>
+            <h1 className="display text-[clamp(2rem,4vw,2.9rem)]">Live feed</h1>
             <p className="text-sm text-ink-400">Every release on Shiplog, newest first.</p>
           </div>
         </div>

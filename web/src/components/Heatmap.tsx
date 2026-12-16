@@ -33,7 +33,7 @@ export function Heatmap({ heat, weeks = 20, cell = 12, gap = 3 }: { heat: Heat; 
   }, [heat, weeks])
 
   const shade = (n: number) =>
-    n === 0 ? 'rgb(255 255 255 / 0.05)' : n === 1 ? '#7c4a0b' : n === 2 ? '#b86e0c' : n <= 4 ? '#f59e0b' : '#fcd34d'
+    n === 0 ? 'rgb(255 255 255 / 0.055)' : n === 1 ? '#6b5300' : n === 2 ? '#a88200' : n <= 4 ? '#ffd207' : '#ffe98a'
   const w = weeks * (cell + gap) - gap
   const h = 7 * (cell + gap) - gap + 16
 
@@ -53,7 +53,7 @@ export function Heatmap({ heat, weeks = 20, cell = 12, gap = 3 }: { heat: Heat; 
               y={16 + y * (cell + gap)}
               width={cell}
               height={cell}
-              rx={3}
+              rx={2.5}
               fill={c.future ? 'transparent' : shade(c.count)}
             >
               <title>{`${new Date(c.day * 86400000).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' })}: ${c.count} release${c.count === 1 ? '' : 's'}`}</title>
@@ -68,7 +68,7 @@ export function Heatmap({ heat, weeks = 20, cell = 12, gap = 3 }: { heat: Heat; 
         <span className="flex items-center gap-1">
           Less
           {[0, 1, 2, 3, 5].map((n) => (
-            <span key={n} className="size-2.5 rounded-[3px]" style={{ background: shade(n) }} />
+            <span key={n} className="size-2.5 rounded-[2px]" style={{ background: shade(n) }} />
           ))}
           More
         </span>

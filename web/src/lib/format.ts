@@ -37,7 +37,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
 }
 
 export const KIND_STYLE: Record<string, { label: string; emoji: string; cls: string }> = {
-  launch: { label: 'Launch', emoji: '🎉', cls: 'text-brand-300 bg-brand-400/10 ring-brand-400/25' },
+  launch: { label: 'Launch', emoji: '🎉', cls: 'text-ink-950 bg-brand-400 ring-brand-400' },
   feature: { label: 'Feature', emoji: '✨', cls: 'text-sky-300 bg-sky-400/10 ring-sky-400/25' },
   improvement: { label: 'Improvement', emoji: '⚡', cls: 'text-violet-300 bg-violet-400/10 ring-violet-400/25' },
   fix: { label: 'Fix', emoji: '🛠️', cls: 'text-emerald-300 bg-emerald-400/10 ring-emerald-400/25' },

@@ -44,7 +44,7 @@ export function NewProject() {
     <Page>
       <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Start your shiplog</h1>
+          <h1 className="display text-[clamp(2rem,4vw,2.9rem)]">Start your shiplog</h1>
           <p className="mt-2 text-ink-400">Register a project once, then ship releases to it as often as you like. One transaction, about 0.1 GNOT in fees.</p>
 
           <div className="card mt-8 space-y-5 p-6">

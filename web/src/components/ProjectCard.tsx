@@ -1,56 +1,68 @@
-import { Coins, Flame, ShieldCheck, Users } from 'lucide-react'
-import { ago, compact, gnot } from '../lib/format'
+import { Coins, ShieldCheck, Users } from 'lucide-react'
+import { CATEGORY_LABEL, KIND_STYLE, ago, compact, gnot, short } from '../lib/format'
 import { href } from '../lib/router'
 import type { Project } from '../lib/types'
-import { Avatar, CategoryBadge, KindBadge } from './ui'
+import { Segments } from './Decor'
+import { PixelCover } from './Pixel'
+
+function status(p: Project): { label: string; live: boolean } {
+  if (!p.lastShipped) return { label: 'Upcoming', live: false }
+  const days = (Date.now() / 1000 - p.lastShipped) / 86400
+  if (days < 7) return { label: `Shipped ${ago(p.lastShipped)}`, live: true }
+  return { label: `Last ship ${ago(p.lastShipped)}`, live: false }
+}
 
 export function ProjectCard({ p, rank }: { p: Project; rank?: number }) {
+  const st = status(p)
+  const kind = p.latest ? KIND_STYLE[p.latest.kind] : undefined
   return (
-    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col p-5">
-      <div className="flex items-start gap-3">
-        <Avatar seed={p.slug} label={p.name} size={44} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate font-semibold text-ink-100 group-hover:text-brand-200">{p.name}</h3>
-            {p.realmPath && <ShieldCheck className="size-4 shrink-0 text-sky-300" aria-label="Realm-owned" />}
-            {rank !== undefined && <span className="ml-auto font-mono text-xs text-ink-400">#{rank}</span>}
-          </div>
-          <div className="mt-1 flex items-center gap-2">
-            <CategoryBadge category={p.category} />
-            {p.streak > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-orange-300">
-                <Flame className="size-3.5" /> {p.streak}w
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-      <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm text-ink-300">{p.tagline || 'No tagline yet.'}</p>
-      {p.latest ? (
-        <div className="mt-4 rounded-xl border border-white/[0.06] bg-ink-950/50 px-3 py-2.5">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-mono text-ink-200">{p.latest.version}</span>
-            <KindBadge kind={p.latest.kind} />
-            <span className="ml-auto text-ink-400">{ago(p.latest.at)}</span>
-          </div>
-          <div className="mt-1 truncate text-sm font-medium text-ink-100">{p.latest.title}</div>
-        </div>
-      ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-ink-400">Nothing shipped yet</div>
-      )}
-      <div className="mt-4 flex items-center gap-4 text-xs text-ink-400">
-        <span>
-          <span className="font-semibold text-ink-200">{p.releases}</span> releases
+    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col overflow-hidden p-2">
+      <PixelCover seed={p.slug} className="aspect-[4/3] rounded-[13px]">
+        <span className={`pill absolute top-2.5 left-2.5 bg-ink-950/80 backdrop-blur ${st.live ? 'text-ink-100' : 'text-ink-300'}`}>
+          <span className={`size-1.5 rounded-[1px] ${st.live ? 'bg-brand-400' : 'bg-ink-400'}`} />
+          {st.label}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Users className="size-3.5" /> {compact(p.followers)}
-        </span>
-        <span>🚀 {compact(p.reactions)}</span>
-        {p.tips > 0 && (
-          <span className="ml-auto inline-flex items-center gap-1 font-semibold text-emerald-300">
-            <Coins className="size-3.5" /> {gnot(p.tips)}
+        {rank !== undefined && <span className="pill absolute top-2.5 right-2.5 bg-brand-400 font-mono text-ink-950">#{rank}</span>}
+        {p.realmPath && (
+          <span className="pill absolute right-2.5 bottom-2.5 bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/30 backdrop-blur">
+            <ShieldCheck className="size-3" /> Realm
           </span>
         )}
+        <span className="absolute bottom-2.5 left-2.5 font-mono text-[10px] tracking-[0.14em] text-ink-200/80 uppercase">{CATEGORY_LABEL[p.category] ?? p.category}</span>
+      </PixelCover>
+      <div className="px-2 pt-3 pb-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="display-sm truncate text-[17px] text-ink-100 group-hover:text-brand-300">{p.name}</h3>
+          {p.tips > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-300">
+              <Coins className="size-3.5" /> {gnot(p.tips)}
+            </span>
+          )}
+        </div>
+        <div className="mt-0.5 truncate text-[13px] text-ink-400">{p.realmPath ? p.realmPath.replace(/^gno\.land/, '') : short(p.owner)}</div>
+        <p className="mt-2 line-clamp-2 min-h-[2.6em] text-[13.5px] leading-snug text-ink-300">{p.tagline || 'No tagline yet.'}</p>
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex-1">
+            <Segments value={Math.min(p.streak, 12)} />
+          </div>
+          <span className="font-mono text-[11px] text-ink-300">
+            <span className="font-semibold text-ink-100">{p.streak}w</span> streak
+          </span>
+        </div>
+        <div className="mt-3 flex items-center gap-2 border-t border-white/[0.06] pt-2.5 text-[12px] text-ink-400">
+          {p.latest ? (
+            <>
+              <span className="font-mono text-ink-200">{p.latest.version}</span>
+              {kind && <span className="truncate">{kind.emoji} {kind.label}</span>}
+            </>
+          ) : (
+            <span>Nothing shipped yet</span>
+          )}
+          <span className="ml-auto inline-flex items-center gap-1">
+            <Users className="size-3.5" /> {compact(p.followers)}
+          </span>
+          <span>🚀 {compact(p.reactions)}</span>
+        </div>
       </div>
     </a>
   )
@@ -58,16 +70,14 @@ export function ProjectCard({ p, rank }: { p: Project; rank?: number }) {
 
 export function ProjectSkeleton() {
   return (
-    <div className="card p-5">
-      <div className="flex gap-3">
-        <div className="size-11 animate-pulse rounded-xl bg-white/[0.05]" />
-        <div className="flex-1 space-y-2">
-          <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-1/4 animate-pulse rounded bg-white/[0.04]" />
-        </div>
+    <div className="card p-2">
+      <div className="aspect-[4/3] animate-pulse rounded-[13px] bg-white/[0.04]" />
+      <div className="space-y-2 px-2 pt-3 pb-2">
+        <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.04]" />
+        <div className="h-8 animate-pulse rounded bg-white/[0.04]" />
+        <div className="h-2.5 animate-pulse rounded bg-white/[0.04]" />
       </div>
-      <div className="mt-4 h-10 animate-pulse rounded bg-white/[0.04]" />
-      <div className="mt-4 h-14 animate-pulse rounded-xl bg-white/[0.04]" />
     </div>
   )
 }
