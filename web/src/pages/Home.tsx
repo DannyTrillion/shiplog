@@ -1,5 +1,5 @@
 import { ArrowRight, Code2, Coins, Flame, Radio, Rocket, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
-import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { NextChip, SectionHead, Segments, Tape } from '../components/Decor'
 import { Heatmap } from '../components/Heatmap'
 import { PixelAvatar, PixelCover } from '../components/Pixel'
@@ -12,22 +12,11 @@ import { Markdown } from '../lib/markdown'
 import { href } from '../lib/router'
 import type { Meta, Page as PageOf, Project, Release, Stats } from '../lib/types'
 
-const Harbor = lazy(() => import('../components/Harbor'))
+const World = lazy(() => import('../world/World'))
 
-function Hero({ stats, feed, projects }: { stats?: Stats; feed: Release[]; projects: Project[] }) {
-  const ref = useRef<HTMLElement>(null)
-  const latest = feed[0]
+function Hero({ stats }: { stats?: Stats }) {
   return (
-    <section ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col overflow-hidden">
-      {/* Sky: deep night overhead, warm dusk at the horizon. */}
-      <div className="absolute inset-0 -z-20 bg-black" />
-      <div className="absolute -z-20 h-[520px] w-[900px] rounded-full bg-[radial-gradient(closest-side,rgb(27_225_255/0.06),transparent)] blur-2xl" style={{ left: '8%', top: '28%' }} />
-      <div className="absolute inset-0 -z-10">
-        <Suspense fallback={null}>{projects.length > 0 && <Harbor projects={projects} latest={latest} eventSource={ref} />}</Suspense>
-      </div>
-      {/* Legibility: shade behind the copy and fade into the page. */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.88)_0%,rgb(0_0_0/0.45)_36%,transparent_62%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-950 to-transparent" />
+    <section data-stop="hero" className="pointer-events-none relative flex min-h-[max(760px,100svh)] flex-col">
 
       <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
         <div className="max-w-3xl">
@@ -393,71 +382,108 @@ export function Home() {
     return items
   })
 
+  const top = streaks.data?.items.filter((p) => p.streak > 0) ?? []
   return (
-    <div className="min-h-screen">
-      <LandingNav />
-      <Hero stats={stats.data} feed={releases} projects={trending.data?.items ?? []} />
-      {stats.error && (
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="rounded-[4px] border border-rose-400/20 bg-rose-400/[0.06] px-5 py-4 text-sm text-rose-200">{stats.error}. Switch networks from the app, or check back soon.</div>
+    <div className="relative min-h-screen">
+      {/* One harbor behind the whole page; the camera tours it as you scroll. */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <Suspense fallback={null}>
+          <World projects={trending.data?.items ?? []} feed={releases} top={top} tips={stats.data?.tips ?? 0} />
+        </Suspense>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(0_0_0/0.8)_0%,rgb(0_0_0/0.38)_30%,transparent_52%)] max-lg:bg-[linear-gradient(180deg,rgb(0_0_0/0.55),rgb(0_0_0/0.15)_40%,rgb(0_0_0/0.55))]" />
+      </div>
+
+      <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_textarea]:pointer-events-auto">
+        <div className="pointer-events-auto">
+          <LandingNav />
         </div>
-      )}
-      <div className="relative z-10 mx-auto -mt-4 max-w-6xl px-4 sm:px-6">
-        <Tape items={tape} />
-      </div>
-
-      <div className="mx-auto max-w-6xl space-y-28 px-4 pt-24 sm:px-6">
-        <section className="space-y-8">
-          <SectionHead n="01" kicker="Ship" id="ship" title="Every release," accent="on the record." body="Version, type, markdown notes and a commit link. One transaction proves who shipped what, and when. Try the composer." />
-          <Composer />
-          <NextChip n="02" kicker="Streaks" title="Ship weekly. Keep the flame." to="#streaks" icon={<Flame className="size-5" />} />
-        </section>
-
-        <section className="space-y-8">
-          <SectionHead n="02" kicker="Streaks" id="streaks" title="Ship weekly." accent="Keep the flame." body="Every week with a release grows your streak. Miss one and it resets. Achievements unlock as your record grows: all computed on-chain." />
-          <Streaks stats={stats.data} top={streaks.data?.items.filter((p) => p.streak > 0) ?? []} meta={meta.data} />
-          <NextChip n="03" kicker="Backing" title="Loved in public. Paid on-chain." to="#backing" icon={<Coins className="size-5" />} />
-        </section>
-
-        <section className="space-y-8">
-          <SectionHead n="03" kicker="Backing" id="backing" title="Loved in public." accent="Paid on-chain." body="Fans react to releases and tip in GNOT. The tip passes through the realm to the builder in the same transaction: Shiplog never holds a coin." />
-          <Backing release={loved} />
-          <NextChip n="04" kicker="Realms" title="Realms ship themselves" to="#realms" icon={<Code2 className="size-5" />} />
-        </section>
-
-        <section className="space-y-8">
-          <SectionHead n="04" kicker="Realms" id="realms" title="Realms" accent="ship themselves." body="A realm can register itself and post its own releases from init(). Only its code can post, so its log is verified by construction." />
-          <FromCode />
-        </section>
-
-        <section className="space-y-6">
-          <div className="flex items-end justify-between">
-            <div className="eyebrow">Trending now</div>
-            <a href={href.explore()} className="font-mono text-xs text-ink-400 hover:text-brand-300">
-              ALL PROJECTS →
-            </a>
+        <Hero stats={stats.data} />
+        {stats.error && (
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="pointer-events-auto rounded-[4px] border border-rose-400/20 bg-rose-950/80 px-5 py-4 text-sm text-rose-200 backdrop-blur">{stats.error}. Switch networks from the app, or check back soon.</div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {(trending.data?.items ?? []).slice(0, 4).map((p) => (
-              <a key={p.slug} href={href.project(p.slug)} className="card card-hover group flex items-center gap-3 p-3">
-                <PixelAvatar seed={p.slug} size={52} />
-                <div className="min-w-0">
-                  <div className="display-sm truncate text-[15px] group-hover:text-brand-300">{p.name}</div>
-                  <div className="truncate text-xs text-ink-400">
-                    {p.latest ? `${p.latest.version} · ${ago(p.lastShipped)}` : short(p.owner)}
-                  </div>
-                </div>
-                <Sparkles className="ml-auto size-4 shrink-0 text-brand-400/60" />
-              </a>
-            ))}
-          </div>
-        </section>
+        )}
+        <div className="pointer-events-auto relative mx-auto -mt-4 max-w-6xl px-4 sm:px-6">
+          <Tape items={tape} />
+        </div>
 
-        <Closing projects={trending.data?.items ?? []} />
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <section>
+            <Stop stop="ship">
+              <SectionHead n="01" kicker="Ship" id="ship" title="Every release," accent="on the record." body="Version, type, markdown notes and a commit link. One transaction proves who shipped what, and when. Try the composer." />
+            </Stop>
+            <Composer />
+            <div className="mt-8">
+              <NextChip n="02" kicker="Streaks" title="Ship weekly. Keep the flame." to="#streaks" icon={<Flame className="size-5" />} />
+            </div>
+          </section>
+
+          <section>
+            <Stop stop="streaks">
+              <SectionHead n="02" kicker="Streaks" id="streaks" title="Ship weekly." accent="Keep the flame." body="Every week with a release grows your streak. Miss one and it resets. Achievements unlock as your record grows: all computed on-chain." />
+            </Stop>
+            <Streaks stats={stats.data} top={top.slice(0, 4)} meta={meta.data} />
+            <div className="mt-8">
+              <NextChip n="03" kicker="Backing" title="Loved in public. Paid on-chain." to="#backing" icon={<Coins className="size-5" />} />
+            </div>
+          </section>
+
+          <section>
+            <Stop stop="backing">
+              <SectionHead n="03" kicker="Backing" id="backing" title="Loved in public." accent="Paid on-chain." body="Fans react to releases and tip in GNOT. The tip passes through the realm to the builder in the same transaction: Shiplog never holds a coin." />
+            </Stop>
+            <Backing release={loved} />
+            <div className="mt-8">
+              <NextChip n="04" kicker="Realms" title="Realms ship themselves" to="#realms" icon={<Code2 className="size-5" />} />
+            </div>
+          </section>
+
+          <section>
+            <Stop stop="realms">
+              <SectionHead n="04" kicker="Realms" id="realms" title="Realms" accent="ship themselves." body="A realm can register itself and post its own releases from init(). Only its code can post, so its log is verified by construction." />
+            </Stop>
+            <FromCode />
+          </section>
+
+          <div data-stop="end" className="space-y-24 pt-[40svh]">
+            <section className="space-y-6">
+              <div className="flex items-end justify-between">
+                <div className="eyebrow">Trending now</div>
+                <a href={href.explore()} className="font-mono text-xs text-ink-300 hover:text-brand-300">
+                  ALL PROJECTS →
+                </a>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {(trending.data?.items ?? []).slice(0, 4).map((p) => (
+                  <a key={p.slug} href={href.project(p.slug)} className="card card-hover group flex items-center gap-3 bg-ink-950/75 p-3 backdrop-blur-xl">
+                    <PixelAvatar seed={p.slug} size={52} />
+                    <div className="min-w-0">
+                      <div className="display-sm truncate text-[15px] group-hover:text-brand-300">{p.name}</div>
+                      <div className="truncate text-xs text-ink-400">{p.latest ? `${p.latest.version} · ${ago(p.lastShipped)}` : short(p.owner)}</div>
+                    </div>
+                    <Sparkles className="ml-auto size-4 shrink-0 text-brand-400/60" />
+                  </a>
+                ))}
+              </div>
+            </section>
+
+            <Closing projects={trending.data?.items ?? []} />
+          </div>
+        </div>
+        <div className="pointer-events-auto mt-24 bg-ink-950/85 backdrop-blur-xl">
+          <Footer />
+        </div>
       </div>
-      <div className="mt-24">
-        <Footer />
-      </div>
+    </div>
+  )
+}
+
+// Stop: the open stretch above a section where the camera arrives at its part
+// of the harbor. The section's heading sits at the bottom, over the world.
+function Stop({ stop, children }: { stop: string; children: React.ReactNode }) {
+  return (
+    <div data-stop={stop} className="flex min-h-[88svh] flex-col justify-end pb-10 [&_.eyebrow]:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] [&_h2]:drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] [&_p]:text-ink-200 [&_p]:drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+      {children}
     </div>
   )
 }

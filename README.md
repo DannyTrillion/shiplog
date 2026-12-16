@@ -148,6 +148,7 @@ shiplog/
 │   └── shiplog_test.gno  13 tests
 ├── shipbot/              example realm that ships from code
 ├── web/                  React app (Vite, TypeScript, Tailwind, Adena)
+│   └── src/world/        the 3D harbor behind the landing page (three.js, react-three-fiber)
 └── deploy.sh             rewrites package paths to your namespace and deploys
 ```
 
@@ -159,6 +160,7 @@ Design notes:
 - **No pointers leak.** Read functions return copies. Shiplog's trees are never exposed.
 - **Untrusted input is safe everywhere.** In gnoweb, names and titles go through `sanitize.InlineText` and notes through `sanitize.BlockquoteRich` with `<` escaped. Links must be http(s). The JSON encoder escapes control characters and `<`. The web app renders markdown to React elements without `innerHTML` and allows only http(s) links.
 - **Gas.** A full project page renders in about 60M gas, about 2% of the query limit. List endpoints scan bounded windows.
+- **The harbor is live data.** The landing page sits on one 3D night port built from the chain: each project runs a shipyard with its pixel mascot (extruded into voxels from the same sprite as its avatar), the latest release launches down the slipway, tips flow as coins from the realm vault to tipped builders, the plaza screens show the feed and the top streaks, and Shipbot works the realm factory. The camera flies between these as you scroll. Buildings, ships and props are [Kenney](https://kenney.nl)'s CC0 kits, recolored for night by rewriting their palette texture at load.
 
 ## Development
 
@@ -185,4 +187,4 @@ The code uses `gno.land/r/demo/...` paths for local work. `deploy.sh` rewrites t
 
 ## License
 
-MIT
+MIT. The 3D models in `web/public/models` are by [Kenney](https://kenney.nl) (Pirate Kit, City Kit Industrial, City Kit Commercial), released under CC0.
