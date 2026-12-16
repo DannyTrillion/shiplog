@@ -332,7 +332,7 @@ export function Footer({ compact }: { compact?: boolean }) {
 export function Toasts() {
   const { toasts, dismiss } = useApp()
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
+    <div className="pointer-events-none fixed right-4 bottom-24 z-[75] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
         <div key={t.id} className="animate-fade-up pointer-events-auto flex gap-3 rounded-[12px] border border-white/10 bg-ink-850/95 p-4 shadow-2xl backdrop-blur">
           <div className="pt-0.5">

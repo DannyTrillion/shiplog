@@ -1,4 +1,5 @@
 import { AppFrame, Toasts } from './components/Shell'
+import { Skipper } from './components/Skipper'
 import { Empty } from './components/ui'
 import { AppProvider } from './lib/app'
 import { href, useRoute } from './lib/router'
@@ -18,6 +19,7 @@ function Routes() {
       <>
         <Home />
         <Toasts />
+        <Skipper />
       </>
     )
   }
@@ -60,6 +62,7 @@ function Routes() {
     <>
       <AppFrame route={route}>{view}</AppFrame>
       <Toasts />
+      <Skipper />
     </>
   )
 }

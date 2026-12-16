@@ -166,3 +166,13 @@ body {
   90% { opacity: 1; }
   100% { left: calc(100% - 3rem); opacity: 0; }
 }
+
+/* Skipper, the guide: a gentle bob, a blink and a wave. */
+.skipper-bob { animation: skipper-bob 3.2s ease-in-out infinite; }
+.skipper-blink { animation: skipper-blink 4.6s infinite; }
+.skipper-wave { animation: skipper-wave 1.4s ease-in-out infinite; }
+.animate-fade-in { animation: fade-in 0.3s ease both; }
+@keyframes skipper-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes skipper-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+@keyframes skipper-wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-28deg); } 75% { transform: rotate(14deg); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
