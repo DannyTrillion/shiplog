@@ -70,16 +70,36 @@ export async function currentAccount(): Promise<{ address: string; chainId: stri
   }
 }
 
+// ensureNetwork makes sure Adena is unlocked, connected to Shiplog and on the
+// right chain. It judges by re-reading the account, not by the status of each
+// request: Adena reports "failure" for harmless cases such as switching to the
+// network it is already on.
 async function ensureNetwork(net: Network) {
   const a = wallet()
-  const acc = await a.GetAccount()
-  if (acc.status === 'success' && acc.data.chainId === net.chainId) return
+  let acc = await a.GetAccount()
+  if (acc.status !== 'success') {
+    // Locked wallet or a lapsed connection: re-establish, which prompts Adena.
+    const est = await a.AddEstablish('Shiplog')
+    if (est.status === 'failure' && est.type !== 'ALREADY_CONNECTED') {
+      throw new WalletError(/reject/i.test(`${est.type} ${est.message}`) ? 'Connection declined in Adena' : 'Open Adena, unlock it and try again')
+    }
+    acc = await a.GetAccount()
+    if (acc.status !== 'success') throw new WalletError('Open Adena, unlock it and try again')
+  }
+  if (acc.data.chainId === net.chainId) return
+
   let sw = await a.SwitchNetwork(net.chainId)
-  if (sw.status === 'failure') {
+  if (sw.status === 'failure' && /unadded|not.?exist|not.?found/i.test(`${sw.type} ${sw.message}`)) {
     await a.AddNetwork({ chainId: net.chainId, chainName: `Gno.land ${net.label}`, rpcUrl: net.rpc })
     sw = await a.SwitchNetwork(net.chainId)
-    if (sw.status === 'failure') throw new WalletError(`Switch Adena to ${net.label} (${net.chainId})`)
   }
+  const after = await a.GetAccount()
+  if (after.status === 'success' && after.data.chainId === net.chainId) return
+  if (sw.status === 'failure' && /reject/i.test(`${sw.type} ${sw.message}`)) {
+    throw new WalletError(`Network switch declined. Approve it in Adena to use ${net.label}.`)
+  }
+  const on = after.status === 'success' ? after.data.chainId : acc.data.chainId
+  throw new WalletError(`Adena is on ${on}. Switch it to ${net.label} (${net.chainId}) and try again.`)
 }
 
 export function onWalletChange(cb: () => void) {

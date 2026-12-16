@@ -126,11 +126,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           link: res?.hash && net.id !== 'local' ? `${net.gnoweb}/r/${net.realm.replace(/^gno\.land\/r\//, '')}` : undefined,
         })
         // Give the node a beat to index the block before refetching.
-        setTimeout(() => setVersion((v) => v + 1), 600)
+        // and again in case the node is slow to serve the new state.
+        for (const ms of [600, 2500, 6000]) setTimeout(() => setVersion((v) => v + 1), ms)
         return true
       } catch (e) {
         dismiss(pending)
-        toast({ kind: 'error', title: `${label} failed`, body: (e as Error).message }, 8000)
+        toast({ kind: 'error', title: 'Transaction not sent', body: (e as Error).message }, 9000)
         return false
       }
     },
