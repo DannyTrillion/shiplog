@@ -81,7 +81,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
   const long = r.notes.length > 280 || r.notes.split('\n').length > 6
   return (
     <article className="card card-hover animate-fade-up overflow-hidden rounded-[18px] bg-ink-850/85 backdrop-blur hover:shadow-[0_24px_50px_-30px_rgb(0_0_0/0.9)]">
-      <div className="p-5">
+      <div className="p-5 max-sm:p-4">
         <div className="flex items-start gap-3">
           {showProject && <Avatar seed={r.slug} label={r.projectName} size={44} />}
           <div className="min-w-0 flex-1">
@@ -100,11 +100,16 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
               )}
               <span className="text-xs text-ink-400">· {ago(r.at)}</span>
             </div>
-            <a href={href.release(r.slug, r.n)} className="display-sm mt-1.5 block text-[19px] leading-snug text-ink-100 hover:text-brand-300">
+            <a href={href.release(r.slug, r.n)} className={`display-sm mt-1.5 block text-[19px] leading-snug text-ink-100 hover:text-brand-300 ${showProject ? 'max-sm:hidden' : ''}`}>
               {r.title}
             </a>
           </div>
         </div>
+        {showProject && (
+          <a href={href.release(r.slug, r.n)} className="display-sm mt-3 block text-[18px] leading-snug text-ink-100 sm:hidden">
+            {r.title}
+          </a>
+        )}
         {r.notes && (
           <div className={`relative mt-3 ${showProject ? 'sm:pl-[56px]' : ''}`}>
             <div className={!expanded && long ? 'max-h-36 overflow-hidden' : ''}>

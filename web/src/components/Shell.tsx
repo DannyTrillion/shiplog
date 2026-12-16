@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, Compass, ExternalLink, GitBranch, LogOut, Plus, Radio, Search, Trophy, UserRound, Wallet, X, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Compass, ExternalLink, GitBranch, House, LogOut, Plus, Radio, Search, Trophy, UserRound, Wallet, X, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useApi, useApp } from '../lib/app'
 import { NETWORKS, REPO_URL, type NetworkId } from '../lib/config'
@@ -9,6 +9,7 @@ import { LiveDot } from './Decor'
 import { LogoMark, PixelAvatar } from './Pixel'
 import { Backdrop } from './Dash'
 import { Spinner } from './ui'
+import { SkipperArt, askSkipper } from './Skipper'
 
 export function Logo({ sub }: { sub?: boolean }) {
   return (
@@ -126,6 +127,16 @@ export function WalletButton() {
   )
 }
 
+// AskButton opens Skipper from the header on phones, where a floating
+// button would sit on top of content.
+export function AskButton() {
+  return (
+    <button onClick={askSkipper} aria-label="Ask Skipper" className="relative grid size-10 shrink-0 place-items-center rounded-[12px] border border-brand-400/25 bg-ink-950/60 lg:hidden">
+      <SkipperArt size={26} className="!animate-none" />
+    </button>
+  )
+}
+
 // ---- Landing layout: a floating, bracketed nav over the hero. ----
 
 export function LandingNav() {
@@ -145,11 +156,50 @@ export function LandingNav() {
           <a href={href.new()} className="btn-ghost hidden h-10 md:inline-flex">
             Launch
           </a>
+          <AskButton />
           <NetworkSwitch compact />
           <WalletButton />
         </div>
       </nav>
     </div>
+  )
+}
+
+// ---- Phones: a bottom tab bar in thumb reach, with Launch in the middle. ----
+
+export function MobileTabs({ active }: { active: Route['name'] }) {
+  const tabs = [
+    { label: 'Home', to: href.home(), icon: House, on: ['home'] },
+    { label: 'Explore', to: href.explore(), icon: Compass, on: ['explore', 'project', 'release', 'builder'] },
+    { label: 'Launch', to: href.new(), icon: Plus, on: ['new'], main: true },
+    { label: 'Feed', to: href.feed(), icon: Radio, on: ['feed'] },
+    { label: 'Ranks', to: href.leaderboard(), icon: Trophy, on: ['leaderboard'] },
+  ]
+  return (
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.07] bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/40 to-transparent" />
+      <div className="mx-auto grid h-[64px] max-w-md grid-cols-5">
+        {tabs.map((t) => {
+          const on = t.on.includes(active)
+          if (t.main)
+            return (
+              <a key={t.label} href={t.to} aria-current={on ? 'page' : undefined} className="flex flex-col items-center justify-center gap-1">
+                <span className={`grid size-10 place-items-center rounded-[13px] shadow-[0_8px_24px_-8px_rgb(27_225_255/0.7)] transition active:scale-95 ${on ? 'bg-brand-300 text-ink-950' : 'bg-brand-400 text-ink-950'}`}>
+                  <t.icon className="size-5" strokeWidth={2.4} />
+                </span>
+                <span className="sr-only">{t.label}</span>
+              </a>
+            )
+          return (
+            <a key={t.label} href={t.to} aria-current={on ? 'page' : undefined} className={`relative flex flex-col items-center justify-center gap-1 transition active:scale-95 ${on ? 'text-brand-300' : 'text-ink-400'}`}>
+              {on && <span className="absolute top-0 h-[2px] w-6 rounded-b bg-brand-400" />}
+              <t.icon className="size-[21px]" strokeWidth={on ? 2.3 : 1.8} />
+              <span className="text-[10.5px] font-semibold tracking-wide">{t.label}</span>
+            </a>
+          )
+        })}
+      </div>
+    </nav>
   )
 }
 
@@ -277,8 +327,8 @@ export function AppFrame({ route, children }: { route: Route; children: ReactNod
       <Backdrop />
       <Sidebar route={route} />
       <div className="relative z-10 lg:pl-[264px]">
-        <header className="sticky top-0 z-20 border-b border-white/[0.05] bg-ink-950/80 backdrop-blur-xl">
-          <div className="flex h-[68px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 border-b border-white/[0.05] bg-ink-950/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+          <div className="flex h-14 items-center gap-3 px-4 sm:h-[68px] sm:px-6 lg:px-8">
             <div className="lg:hidden">
               <Logo />
             </div>
@@ -286,23 +336,17 @@ export function AppFrame({ route, children }: { route: Route; children: ReactNod
               <SearchBar />
             </div>
             <div className="ml-auto flex items-center gap-2">
+              <AskButton />
               <NetworkSwitch compact />
               <WalletButton />
             </div>
           </div>
-          <nav className="scrollbar-none flex gap-1 overflow-x-auto border-t border-white/[0.04] px-4 py-2 lg:hidden">
-            {NAV.map((n) => (
-              <a key={n.to} href={n.to} className={`flex shrink-0 items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-sm font-medium ${n.match.includes(route.name) ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
-                <n.icon className="size-4" /> {n.label}
-              </a>
-            ))}
-            <a href={href.new()} className="shrink-0 rounded-[12px] px-3 py-1.5 text-sm font-medium text-brand-300">
-              + Launch
-            </a>
-          </nav>
         </header>
-        <main className="mx-auto max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8">{children}</main>
-        <Footer compact />
+        <main className="mx-auto max-w-[1180px] px-4 pt-4 pb-10 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-24">{children}</main>
+        <div className="pb-tabbar">
+          <Footer compact />
+        </div>
+        <MobileTabs active={route.name} />
       </div>
     </div>
   )
@@ -312,7 +356,7 @@ export function Footer({ compact }: { compact?: boolean }) {
   const { net } = useApp()
   return (
     <footer className="border-t border-white/[0.06]">
-      <div className={`mx-auto flex flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${compact ? 'max-w-[1180px] lg:px-8' : 'max-w-6xl'}`}>
+      <div className={`mx-auto flex flex-col gap-6 px-4 py-8 sm:py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${compact ? 'max-w-[1180px] lg:px-8' : 'max-w-6xl'}`}>
         <div>
           <Logo />
           <p className="mt-3 max-w-sm text-sm text-ink-400">The public changelog for everything built on Gno.land. Every release is a transaction.</p>
@@ -324,7 +368,7 @@ export function Footer({ compact }: { compact?: boolean }) {
           <a className="inline-flex items-center gap-1.5 hover:text-ink-100" href={REPO_URL} target="_blank" rel="noreferrer">
             <GitBranch className="size-4" /> Source
           </a>
-          <span className="font-mono text-xs leading-5">{net.realm}</span>
+          <span className="font-mono text-xs leading-5 break-all">{net.realm}</span>
         </div>
       </div>
     </footer>
@@ -334,7 +378,7 @@ export function Footer({ compact }: { compact?: boolean }) {
 export function Toasts() {
   const { toasts, dismiss } = useApp()
   return (
-    <div className="pointer-events-none fixed right-4 bottom-24 z-[90] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
+    <div className="pointer-events-none fixed right-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[90] lg:bottom-24 flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((t) => (
         <div key={t.id} className="animate-fade-up pointer-events-auto flex gap-3 rounded-[12px] border border-white/10 bg-ink-850/95 p-4 shadow-2xl backdrop-blur">
           <div className="pt-0.5">

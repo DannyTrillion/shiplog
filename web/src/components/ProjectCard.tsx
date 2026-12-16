@@ -1,9 +1,9 @@
-import { Coins, ShieldCheck, Users } from 'lucide-react'
+import { ChevronRight, Coins, ShieldCheck, Users } from 'lucide-react'
 import { CATEGORY_LABEL, KIND_STYLE, ago, compact, gnot, short } from '../lib/format'
 import { href } from '../lib/router'
 import type { Project } from '../lib/types'
 import { Segments } from './Decor'
-import { PixelCover } from './Pixel'
+import { PixelAvatar, PixelCover } from './Pixel'
 
 function status(p: Project): { label: string; live: boolean } {
   if (!p.lastShipped) return { label: 'Upcoming', live: false }
@@ -79,5 +79,27 @@ export function ProjectSkeleton() {
         <div className="h-2.5 animate-pulse rounded bg-white/[0.04]" />
       </div>
     </div>
+  )
+}
+
+// ProjectRow: one dense, tappable line per project, for phones.
+export function ProjectRow({ p }: { p: Project }) {
+  return (
+    <a href={href.project(p.slug)} className="flex items-center gap-3 px-3.5 py-3 active:bg-white/[0.04]">
+      <PixelAvatar seed={p.slug} size={48} rounded="rounded-[13px]" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="display-sm truncate text-[15px]">{p.name}</span>
+          {p.realmPath && <ShieldCheck className="size-3.5 shrink-0 text-sky-300" aria-label="Realm" />}
+        </div>
+        <div className="truncate text-[13px] text-ink-300">{p.tagline || 'No tagline yet.'}</div>
+        <div className="mt-1 flex items-center gap-2 font-mono text-[10.5px] text-ink-400">
+          <span className="text-brand-300">{p.latest?.version ?? 'new'}</span>
+          <span>· {p.streak}w streak</span>
+          <span>· {p.releases} rel.</span>
+        </div>
+      </div>
+      {p.tips > 0 ? <span className="shrink-0 font-mono text-[11.5px] text-emerald-300">{gnot(p.tips)} G</span> : <ChevronRight className="size-4 shrink-0 text-ink-400" />}
+    </a>
   )
 }

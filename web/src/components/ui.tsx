@@ -91,7 +91,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal aria-label={title}>
       <div className="animate-fade-in absolute inset-0 bg-black/80 backdrop-blur-md" onClick={onClose} />
-      <div className={`animate-fade-up relative max-h-[92vh] w-full overflow-y-auto rounded-t-[22px] border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:rounded-[22px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
+      <div className={`animate-fade-up relative max-h-[92svh] w-full overflow-y-auto rounded-t-[22px] pb-[env(safe-area-inset-bottom)] sm:pb-0 border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:rounded-[22px] ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-ink-900/95 px-6 py-4 backdrop-blur">
           <h3 className="display-sm text-lg text-ink-100">{title}</h3>
           <button onClick={onClose} className="rounded-[8px] p-1.5 text-ink-400 transition hover:bg-white/5 hover:text-ink-100" aria-label="Close">

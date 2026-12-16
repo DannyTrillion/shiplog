@@ -50,7 +50,12 @@ html { background: var(--color-ink-950); color-scheme: dark; }
 body {
   @apply bg-ink-950 text-ink-100 font-sans antialiased;
   font-size: 15.5px;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
+/* Room for the phone tab bar, including the home-indicator inset. */
+.pb-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .pb-tabbar { padding-bottom: 0; } }
 ::selection { background: rgb(27 225 255 / 0.35); color: #fff; }
 
 /* Display type: geometric, uppercase, engineered. */

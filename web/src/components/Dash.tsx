@@ -145,3 +145,33 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick(): void; 
     </button>
   )
 }
+
+// StatStrip: the headline numbers in one dense row, for phones.
+export function StatStrip({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <div className="grid gap-px overflow-hidden rounded-[14px] border border-white/[0.08] bg-white/[0.06]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map(([l, v]) => (
+        <div key={l} className="min-w-0 bg-ink-950/90 px-3 py-2.5">
+          <div className="display-sm truncate text-[18px] leading-none tabular-nums">{v}</div>
+          <div className="mt-1.5 truncate font-mono text-[9px] tracking-[0.1em] text-ink-400 uppercase">{l}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// MobileHead: a page title for phones: short, with an optional stat strip.
+export function MobileHead({ eyebrow, title, accent, sub, children }: { eyebrow: string; title: string; accent?: string; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <section className="animate-fade-up px-1 pt-1">
+      <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-[0.2em] text-ink-300 uppercase">
+        <LiveDot /> {eyebrow}
+      </div>
+      <h1 className="display mt-3 text-[32px] leading-[1]">
+        {title} {accent && <span className="hl">{accent}</span>}
+      </h1>
+      {sub && <p className="mt-2.5 text-[14px] leading-relaxed text-ink-300">{sub}</p>}
+      {children && <div className="mt-4">{children}</div>}
+    </section>
+  )
+}

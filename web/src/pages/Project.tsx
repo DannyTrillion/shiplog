@@ -1,6 +1,7 @@
 import { Bell, BellOff, CalendarDays, CheckCircle2, Circle, Coins, ExternalLink, Flame, Map, Pencil, Plus, Rocket, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Glow, Metric, PanelHead } from '../components/Dash'
+import { Glow, Metric, PanelHead, Segmented, StatStrip } from '../components/Dash'
+import { useMobile } from '../lib/media'
 import { isFresh, takeShipNext } from '../lib/fresh'
 import { EditProjectModal } from '../components/Forms'
 import { ShipComposer } from '../components/ShipComposer'
@@ -87,6 +88,8 @@ export function ProjectPage({ slug }: { slug: string }) {
   const detail = useApi<ProjectDetail>(`project/${slug}`, { viewer: address ?? undefined })
   const releases = usePaged<Release>(`releases/${slug}`, { viewer: address ?? undefined }, 10)
   const [shipping, setShipping] = useState(false)
+  const mobile = useMobile()
+  const [pane, setPane] = useState<'releases' | 'roadmap' | 'activity'>('releases')
   const [editing, setEditing] = useState(false)
   const [tipping, setTipping] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -150,9 +153,9 @@ export function ProjectPage({ slug }: { slug: string }) {
     <Page>
       <section className="stage animate-fade-up">
         <Glow />
-        <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-start lg:p-10">
-          <div className="rounded-[22px] p-1.5 ring-1 ring-white/10">
-            <Avatar seed={p.slug} label={p.name} size={92} rounded="rounded-[17px]" />
+        <div className="relative flex flex-col gap-6 p-6 max-md:gap-4 max-md:p-5 sm:p-8 md:flex-row md:items-start lg:p-10">
+          <div className="w-fit rounded-[22px] p-1.5 ring-1 ring-white/10 max-md:rounded-[18px] max-md:p-1">
+            <Avatar seed={p.slug} label={p.name} size={mobile ? 60 : 92} rounded="rounded-[17px]" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -164,9 +167,9 @@ export function ProjectPage({ slug }: { slug: string }) {
               )}
               <span className="font-mono text-[11px] text-ink-400">/{p.slug}</span>
             </div>
-            <h1 className="display mt-3 text-[clamp(2.2rem,4.6vw,3.4rem)]">{p.name}</h1>
-            {p.tagline && <p className="mt-3 max-w-2xl text-[16.5px] leading-relaxed text-ink-200">{p.tagline}</p>}
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-ink-400">
+            <h1 className="display mt-3 text-[clamp(2.2rem,4.6vw,3.4rem)] max-md:text-[30px]">{p.name}</h1>
+            {p.tagline && <p className="mt-3 max-w-2xl text-[16.5px] leading-relaxed text-ink-200 max-md:mt-2 max-md:text-[15px]">{p.tagline}</p>}
+            <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-ink-400 max-md:mt-3 [&_a]:min-w-0 [&_a]:max-w-full [&_span.font-mono]:truncate">
               <a href={href.builder(p.owner)} className="inline-flex items-center gap-2 hover:text-ink-100">
                 <Avatar seed={p.owner} size={20} rounded="rounded-[6px]" />
                 <span className="font-mono">{p.realmPath || short(p.owner)}</span>
@@ -181,7 +184,7 @@ export function ProjectPage({ slug }: { slug: string }) {
               )}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:grid max-md:grid-cols-2 max-md:[&>button:only-child]:col-span-2 max-md:[&_button]:w-full">
             {d.canPost && (
               <button className="btn-primary h-11" onClick={() => setShipping(true)}>
                 <Rocket className="size-4" /> Ship a release
@@ -207,6 +210,11 @@ export function ProjectPage({ slug }: { slug: string }) {
             )}
           </div>
         </div>
+        {mobile ? (
+          <div className="relative border-t border-white/[0.06] p-3">
+            <StatStrip items={[['Streak', `${p.streak}w`], ['Ships', p.releases], ['Fans', p.followers], ['Loves', p.reactions], ['GNOT', gnot(p.tips)]]} />
+          </div>
+        ) : (
         <div className="relative grid grid-cols-2 gap-2.5 border-t border-white/[0.06] p-3 sm:p-4 md:grid-cols-5">
           <Metric label="Streak" value={`${p.streak}w`} sub={`best ${p.bestStreak}w`} accent={p.streak > 0} />
           <Metric label="Releases" value={p.releases} sub={p.latest ? `latest ${p.latest.version}` : 'none yet'} />
@@ -214,11 +222,26 @@ export function ProjectPage({ slug }: { slug: string }) {
           <Metric label="Reactions" value={p.reactions} />
           <Metric label="Tipped" value={gnot(p.tips)} sub="GNOT" />
         </div>
+        )}
       </section>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section>
-          <div className="mb-4 flex items-end justify-between px-1"><div><div className="eyebrow">Changelog</div><h2 className="display-sm mt-2.5 text-[22px]">Releases <span className="text-ink-400">· {p.releases}</span></h2></div></div>
+      {mobile && (
+        <div className="sticky top-[calc(56px+env(safe-area-inset-top))] z-10 -mx-4 mt-4 bg-ink-950/90 px-4 py-2 backdrop-blur-xl [&>div]:w-full [&_button]:flex-1 [&_button]:justify-center">
+          <Segmented<'releases' | 'roadmap' | 'activity'>
+            value={pane}
+            onChange={setPane}
+            options={[
+              { id: 'releases', label: `Releases · ${p.releases}` },
+              { id: 'roadmap', label: 'Roadmap' },
+              { id: 'activity', label: 'Activity' },
+            ]}
+          />
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-6 max-md:mt-3 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className={mobile && pane !== 'releases' ? 'hidden' : ''}>
+          <div className="mb-4 flex items-end justify-between px-1 max-md:hidden"><div><div className="eyebrow">Changelog</div><h2 className="display-sm mt-2.5 text-[22px]">Releases <span className="text-ink-400">· {p.releases}</span></h2></div></div>
           {releases.error && <ErrorBox message={releases.error} />}
           <div className="space-y-3">
             {releases.items.map((r) => (
@@ -249,8 +272,8 @@ export function ProjectPage({ slug }: { slug: string }) {
           )}
         </section>
 
-        <aside className="space-y-6">
-          <div className="stage p-5">
+        <aside className={`space-y-6 ${mobile && pane === 'releases' ? 'hidden' : ''}`}>
+          <div className={`stage p-5 ${mobile && pane !== 'activity' ? 'hidden' : ''}`}>
             <PanelHead icon={<Flame />} title="Shipping activity" sub="Releases per day" />
             <div className="mt-5" />
             <Heatmap heat={d.heat} weeks={17} />
@@ -261,8 +284,10 @@ export function ProjectPage({ slug }: { slug: string }) {
               <span>Weeks run Monday to Sunday, UTC</span>
             </div>
           </div>
-          <Roadmap slug={p.slug} items={d.roadmap} canEdit={d.canPost} latestN={latestN} />
-          {d.maintainers.length > 0 && (
+          <div className={mobile && pane !== 'roadmap' ? 'hidden' : ''}>
+            <Roadmap slug={p.slug} items={d.roadmap} canEdit={d.canPost} latestN={latestN} />
+          </div>
+          {d.maintainers.length > 0 && (!mobile || pane === 'activity') && (
             <div className="stage p-5">
               <PanelHead icon={<Users />} title="Maintainers" sub="Can post releases too" />
               <div className="mt-4" />

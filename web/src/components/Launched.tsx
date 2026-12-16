@@ -89,7 +89,7 @@ export function LaunchedModal({ launch, phase, onClose }: { launch: Launch | nul
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal aria-label={live ? `${launch.name} is live` : 'Registering project'}>
       <div className="animate-fade-in absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => live && onClose()} />
-      <div className="animate-fade-up relative w-full overflow-hidden rounded-t-[26px] border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:max-w-[500px] sm:rounded-[26px]">
+      <div className="animate-fade-up relative w-full overflow-hidden rounded-t-[26px] pb-[env(safe-area-inset-bottom)] sm:pb-0 border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:max-w-[500px] sm:rounded-[26px]">
         <div className="relative">
           <PixelCover seed={launch.slug} px={150} className={`aspect-[16/8] transition duration-700 ${live ? '' : 'opacity-40 grayscale'}`} />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/30 to-transparent" />

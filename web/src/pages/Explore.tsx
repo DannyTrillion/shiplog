@@ -1,9 +1,11 @@
 import { ArrowRight, ChevronLeft, ChevronRight, Compass, LayoutGrid, List, Search, ShieldCheck } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Glow, NetworkMetrics, PageHead, Segmented } from '../components/Dash'
+import { Glow, MobileHead, NetworkMetrics, PageHead, Segmented, StatStrip, useStats } from '../components/Dash'
+import { useMobile } from '../lib/media'
+import { compact } from '../lib/format'
 import { LiveDot, Segments, Ticker } from '../components/Decor'
 import { PixelCover, PixelAvatar } from '../components/Pixel'
-import { ProjectCard, ProjectSkeleton } from '../components/ProjectCard'
+import { ProjectCard, ProjectRow, ProjectSkeleton } from '../components/ProjectCard'
 import { Empty, ErrorBox } from '../components/ui'
 import { useApi, usePaged } from '../lib/app'
 import { CATEGORY_LABEL, ago, gnot, short } from '../lib/format'
@@ -117,11 +119,27 @@ function Row({ p }: { p: Project }) {
   )
 }
 
+function MobileStats() {
+  const s = useStats()
+  const v = (n?: number) => (n === undefined ? '—' : compact(n))
+  return (
+    <StatStrip
+      items={[
+        ['Projects', v(s?.projects)],
+        ['Releases', v(s?.releases)],
+        ['Builders', v(s?.builders)],
+        ['Tipped', s ? gnot(s.tips) : '—'],
+      ]}
+    />
+  )
+}
+
 export function Explore({ category, initialQuery }: { category?: string; initialQuery?: string }) {
   const [q, setQ] = useState(initialQuery ?? '')
   const [debounced, setDebounced] = useState(initialQuery ?? '')
   const [sort, setSort] = useState('trending')
   const [view, setView] = useState<'grid' | 'list'>('grid')
+  const mobile = useMobile()
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 250)
     return () => clearTimeout(t)
@@ -143,8 +161,12 @@ export function Explore({ category, initialQuery }: { category?: string; initial
   const heading = category ? CATEGORY_LABEL[category] ?? category : debounced ? 'Search results' : 'All projects'
 
   return (
-    <div className="space-y-6">
-      {top ? (
+    <div className="space-y-6 max-md:space-y-4">
+      {top && mobile ? (
+        <MobileHead eyebrow="Explore · on-chain" title="Every project," accent="one place." >
+          <MobileStats />
+        </MobileHead>
+      ) : top ? (
         <section className="stage animate-fade-up">
           <Glow />
           <Featured items={featured.data?.items ?? []} />
@@ -161,7 +183,7 @@ export function Explore({ category, initialQuery }: { category?: string; initial
           sub={category ? `Every ${CATEGORY_LABEL[category] ?? category} project shipping on Shiplog, with its streak, releases and tips.` : 'Projects whose name or tagline matches your search.'}
         />
       )}
-      {top && <Ticker releases={feed.data?.items ?? []} />}
+      {top && !mobile && <Ticker releases={feed.data?.items ?? []} />}
 
       <section className="stage p-2.5">
         <div className="scrollbar-none flex gap-1 overflow-x-auto">
@@ -187,38 +209,45 @@ export function Explore({ category, initialQuery }: { category?: string; initial
             <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-400" />
             <input className="input h-11 bg-ink-950/70 pl-10" placeholder="Filter by name or tagline" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <select className="input h-11 w-auto bg-ink-950/70 pr-8" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+          <select className="input h-11 w-auto bg-ink-950/70 pr-8 max-md:max-w-[128px] max-md:text-[13px]" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
             {SORTS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
           </select>
-          <Segmented<"grid" | "list">
+          {!mobile && <Segmented<"grid" | "list">
             value={view}
             onChange={setView}
             options={[
               { id: 'grid', label: <LayoutGrid aria-label="Grid view" /> },
               { id: 'list', label: <List aria-label="List view" /> },
             ]}
-          />
+          />}
         </div>
       </section>
 
-      <div className="flex items-end justify-between gap-4 px-1 pt-2">
+      <div className="flex items-end justify-between gap-4 px-1 pt-2 max-md:pt-0">
         <div>
-          <div className="eyebrow">Directory</div>
+          <div className="eyebrow max-md:hidden">Directory</div>
           <h2 className="display-sm mt-2.5 text-[22px]">
             {heading} {ready && <span className="text-ink-400">· {total}</span>}
           </h2>
         </div>
-        <span className="pb-1 font-mono text-[11px] tracking-[0.12em] text-ink-400 uppercase">
+        <span className="pb-1 font-mono text-[11px] tracking-[0.12em] text-ink-400 uppercase max-md:hidden">
           {debounced ? `Matching “${debounced}”` : `Sorted by ${SORTS.find((s) => s.id === sort)?.label.toLowerCase()}`}
         </span>
       </div>
       {res.error && <ErrorBox message={res.error} />}
 
-      {view === 'grid' ? (
+      {mobile ? (
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[18px] border border-white/[0.08] bg-ink-950/80">
+          {res.items.map((p) => (
+            <ProjectRow key={p.slug} p={p} />
+          ))}
+          {!ready && res.loading && Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[76px] animate-pulse bg-white/[0.02]" />)}
+        </div>
+      ) : view === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {res.items.map((p) => (
             <ProjectCard key={p.slug} p={p} />

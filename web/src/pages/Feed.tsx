@@ -1,6 +1,7 @@
 import { Activity, ArrowRight, CalendarDays, Flame, PieChart, Radio, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Chip, Metric, PageHead, PanelHead, Segmented, useStats } from '../components/Dash'
+import { Chip, Metric, MobileHead, PageHead, PanelHead, Segmented, StatStrip, useStats } from '../components/Dash'
+import { useMobile } from '../lib/media'
 import { Heatmap } from '../components/Heatmap'
 import { PixelAvatar } from '../components/Pixel'
 import { ReleaseCard, ReleaseSkeleton } from '../components/Release'
@@ -109,10 +110,22 @@ export function Feed() {
   const following = scope === 'following' ? address ?? undefined : undefined
   const res = usePaged<Release>('feed', { kind, following, viewer: address ?? undefined }, 15)
   const groups = useMemo(() => groupByDay(res.items), [res.items])
+  const mobile = useMobile()
 
   return (
     <Page>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
+        {mobile ? (
+          <MobileHead eyebrow={`Streaming · ${net.label}`} title="Live" accent="feed" sub="Every release, newest first, read from the chain.">
+            <StatStrip
+              items={[
+                ['This week', stats ? stats.releasesThisWeek : '—'],
+                ['All time', stats ? compact(stats.releases) : '—'],
+                ['Builders', stats ? compact(stats.builders) : '—'],
+              ]}
+            />
+          </MobileHead>
+        ) : (
         <PageHead
           icon={<Radio />}
           eyebrow={`Streaming · ${net.label}`}
@@ -126,6 +139,7 @@ export function Feed() {
             </div>
           }
         />
+        )}
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
@@ -161,11 +175,11 @@ export function Feed() {
             )}
 
             <div className="relative mt-4">
-              {res.items.length > 0 && <div className="absolute top-5 bottom-4 left-[15px] w-px bg-gradient-to-b from-brand-400/30 via-white/[0.08] to-transparent" />}
+              {res.items.length > 0 && <div className="absolute top-5 bottom-4 left-[15px] w-px max-md:hidden bg-gradient-to-b from-brand-400/30 via-white/[0.08] to-transparent" />}
               {groups.map((g) => (
                 <section key={g.label} className="relative">
                   <div className="flex items-center gap-3 py-4">
-                    <span className="relative z-10 grid size-[31px] place-items-center rounded-[10px] border border-brand-400/25 bg-ink-950 text-brand-300">
+                    <span className="relative z-10 grid size-[31px] place-items-center rounded-[10px] border border-brand-400/25 bg-ink-950 text-brand-300 max-md:size-7">
                       <CalendarDays className="size-3.5" />
                     </span>
                     <span className="font-mono text-[11.5px] font-medium tracking-[0.2em] text-ink-100 uppercase">{g.label}</span>
@@ -174,10 +188,10 @@ export function Feed() {
                       {g.items.length} release{g.items.length === 1 ? '' : 's'}
                     </span>
                   </div>
-                  <div className="space-y-3 pl-11">
+                  <div className="space-y-3 pl-11 max-md:pl-0">
                     {g.items.map((r) => (
                       <div key={`${r.slug}/${r.n}`} className="relative">
-                        <span className="absolute top-8 -left-[33px] size-[9px] rounded-[3px] bg-brand-400 ring-4 ring-ink-950" />
+                        <span className="absolute top-8 -left-[33px] size-[9px] rounded-[3px] bg-brand-400 ring-4 ring-ink-950 max-md:hidden" />
                         <ReleaseCard r={r} showProject />
                       </div>
                     ))}
@@ -204,7 +218,7 @@ export function Feed() {
               />
             )}
             {!res.done && res.items.length > 0 && (
-              <div className="mt-8 pl-11 text-center">
+              <div className="mt-8 pl-11 text-center max-md:pl-0">
                 <button className="btn-ghost" onClick={res.more} disabled={res.loading}>
                   {res.loading ? 'Loading…' : 'Load older releases'}
                 </button>

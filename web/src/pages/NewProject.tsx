@@ -1,6 +1,7 @@
 import { Check, ListChecks, Rocket, X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Chip, Metric, PageHead, PanelHead } from '../components/Dash'
+import { Chip, Metric, MobileHead, PageHead, PanelHead, StatStrip } from '../components/Dash'
+import { useMobile } from '../lib/media'
 import { LaunchedModal, type Launch, type LaunchPhase } from '../components/Launched'
 import { ProjectCard } from '../components/ProjectCard'
 import { Page } from '../components/Shell'
@@ -23,7 +24,7 @@ function slugify(s: string) {
 
 function Step({ n, title, sub, children }: { n: string; title: string; sub: string; children: ReactNode }) {
   return (
-    <div className="grid gap-5 border-b border-white/[0.06] py-8 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[190px_minmax(0,1fr)]">
+    <div className="grid gap-5 border-b border-white/[0.06] py-8 max-md:gap-4 max-md:py-6 first:pt-0 last:border-0 last:pb-0 md:grid-cols-[190px_minmax(0,1fr)]">
       <div>
         <div className="font-mono text-[11px] tracking-[0.2em] text-brand-400">{n}</div>
         <div className="display-sm mt-2 text-[17px]">{title}</div>
@@ -47,6 +48,7 @@ type SlugState = 'idle' | 'checking' | 'free' | 'taken'
 
 export function NewProject() {
   const { tx, address, connect, net, refresh } = useApp()
+  const mobile = useMobile()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
@@ -117,7 +119,12 @@ export function NewProject() {
 
   return (
     <Page>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
+        {mobile ? (
+          <MobileHead eyebrow={`Launch · ${net.label}`} title="Launch your" accent="shiplog" sub="Register once, then ship releases as often as you like.">
+            <StatStrip items={[['Transaction', '1'], ['Gas cap', '0.1 GNOT'], ['Fee', '0']]} />
+          </MobileHead>
+        ) : (
         <PageHead
           icon={<Rocket />}
           eyebrow={`Launch · ${net.label}`}
@@ -132,9 +139,10 @@ export function NewProject() {
             </div>
           }
         />
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="stage p-6 sm:p-8">
+          <section className="stage p-6 max-md:p-5 sm:p-8">
             <Step n="01" title="Identity" sub="The name people see, and the address of its page.">
               <div>
                 <Label hint={`${name.length}/48`}>Project name</Label>
@@ -199,7 +207,7 @@ export function NewProject() {
           </section>
 
           <aside className="space-y-4">
-            <div className="stage p-5">
+            <div className="stage p-5 max-md:hidden">
               <div className="label">Live preview</div>
               <div className="pointer-events-none">
                 <ProjectCard

@@ -1,6 +1,7 @@
 import { Coins, Crown, Flame, Heart, Rocket, Trophy, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { PageHead } from '../components/Dash'
+import { MobileHead, PageHead } from '../components/Dash'
+import { useMobile } from '../lib/media'
 import { PixelAvatar } from '../components/Pixel'
 import { Page } from '../components/Shell'
 import { CategoryBadge, Empty, ErrorBox } from '../components/ui'
@@ -106,6 +107,52 @@ function Podium({ items, b }: { items: Project[]; b: Board }) {
   )
 }
 
+function MobileBoard({ items, b, board, setBoard }: { items: Project[]; b: Board; board: Board['id']; setBoard(id: Board['id']): void }) {
+  return (
+    <div className="space-y-4">
+      <MobileHead eyebrow="Rankings · from the realm" title="Leader" accent="board" sub="Computed by the realm from on-chain activity." />
+      <div className="scrollbar-none sticky top-[calc(56px+env(safe-area-inset-top))] z-10 -mx-4 flex gap-1.5 overflow-x-auto bg-ink-950/90 px-4 py-2 backdrop-blur-xl">
+        {BOARDS.map((x) => {
+          const on = x.id === board
+          return (
+            <button
+              key={x.id}
+              onClick={() => setBoard(x.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-[11px] px-3 py-2 text-[13px] font-semibold transition ${on ? 'bg-brand-400 text-ink-950' : 'border border-white/[0.08] text-ink-300'}`}
+            >
+              <x.icon className="size-4" /> {x.label}
+            </button>
+          )
+        })}
+      </div>
+      {items.length > 0 && (
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[18px] border border-white/[0.08] bg-ink-950/80">
+          {items.map((p, i) => {
+            const s = PLACE[i]
+            return (
+              <a key={p.slug} href={href.project(p.slug)} className={`flex items-center gap-3 px-3.5 py-3 active:bg-white/[0.04] ${i === 0 ? 'bg-brand-400/[0.05]' : ''}`}>
+                <span className={`grid size-7 shrink-0 place-items-center rounded-[8px] font-mono text-[11.5px] font-bold ${s ? s.badge : 'text-ink-400'}`}>{i + 1}</span>
+                <PixelAvatar seed={p.slug} size={42} rounded="rounded-[12px]" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate font-semibold text-ink-100">{p.name}</span>
+                    {i === 0 && <Crown className="size-3.5 shrink-0 text-brand-400" />}
+                  </span>
+                  <span className="mt-0.5 block truncate font-mono text-[11px] text-ink-400">{p.latest ? `${p.latest.version} · ${ago(p.lastShipped)}` : 'Nothing shipped yet'}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className={`display-sm block text-[19px] leading-none tabular-nums ${i === 0 ? 'text-brand-400' : ''}`}>{b.fmt(b.value(p))}</span>
+                  <span className="mt-1 block font-mono text-[9px] tracking-[0.12em] text-ink-400 uppercase">{b.unit}</span>
+                </span>
+              </a>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const ROW = 'grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 px-5 sm:grid-cols-[2.5rem_minmax(0,1fr)_180px_96px]'
 
 export function Leaderboard() {
@@ -118,10 +165,14 @@ export function Leaderboard() {
   items = items.slice(0, 25)
   const lead = Math.max(1, items[0] ? b.value(items[0]) : 1)
   const rest = items.slice(3)
+  const mobile = useMobile()
 
   return (
     <Page>
       <div className="space-y-6">
+        {mobile ? (
+          <MobileBoard items={items} b={b} board={board} setBoard={setBoard} />
+        ) : (
         <PageHead icon={<Trophy />} eyebrow="Rankings · live from the realm" title="Leader" accent="board" sub="The builders who ship most often, and the projects people back. Every number here is computed by the realm from on-chain activity, not from a database someone can edit.">
           <div className="mt-8 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {BOARDS.map((x) => {
@@ -146,20 +197,21 @@ export function Leaderboard() {
             })}
           </div>
         </PageHead>
+        )}
 
         {res.error && <ErrorBox message={res.error} />}
 
         {!res.data && res.loading && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3 max-md:hidden">
             {[0, 1, 2].map((i) => (
               <div key={i} className="stage h-[340px] animate-pulse" />
             ))}
           </div>
         )}
         {res.data && items.length === 0 && <Empty title="No projects yet" body="Register a project and it shows up here." action={<a href={href.new()} className="btn-primary">Launch yours</a>} />}
-        {items.length > 0 && <Podium key={board} items={items.slice(0, 3)} b={b} />}
+        {!mobile && items.length > 0 && <Podium key={board} items={items.slice(0, 3)} b={b} />}
 
-        {rest.length > 0 && (
+        {!mobile && rest.length > 0 && (
           <section className="stage">
             <div className={`${ROW} border-b border-white/[0.06] py-3 font-mono text-[10px] tracking-[0.18em] text-ink-400 uppercase`}>
               <span>Rank</span>

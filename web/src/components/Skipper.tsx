@@ -298,6 +298,9 @@ function answer(query: string): Entry | null {
 
 const SEEN = 'shiplog.welcomed'
 const TOUR_EVENT = 'skipper:tour'
+// Anything can open the chat, like the phone header's Skipper button.
+export const ASK_EVENT = 'skipper:ask'
+export const askSkipper = () => window.dispatchEvent(new Event(ASK_EVENT))
 
 const STEPS: { icon: ReactNode; title: string; body: string }[] = [
   { icon: <Sparkles />, title: "Ahoy! I'm Skipper.", body: 'Welcome to Shiplog, the public changelog for everything built on Gno.land. Let me show you around in four quick stops.' },
@@ -454,6 +457,11 @@ function Assistant({ onTour }: { onTour: () => void }) {
     return () => clearTimeout(t)
   }, [])
   useEffect(() => {
+    const f = () => setOpen((o) => !o)
+    window.addEventListener(ASK_EVENT, f)
+    return () => window.removeEventListener(ASK_EVENT, f)
+  }, [])
+  useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
   }, [msgs, typing])
   useEffect(() => {
@@ -498,7 +506,7 @@ function Assistant({ onTour }: { onTour: () => void }) {
     <>
       {open && (
         <div
-          className="animate-fade-up fixed right-4 bottom-24 z-[70] flex h-[min(600px,calc(100svh-8rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[24px] border border-white/10 bg-ink-950/92 shadow-[0_30px_90px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl"
+          className="animate-fade-up fixed right-4 bottom-24 z-[70] flex h-[min(600px,calc(100svh-8rem))] w-[min(400px,calc(100vw-2rem))] max-lg:inset-x-3 max-lg:bottom-[calc(74px+env(safe-area-inset-bottom))] max-lg:h-[min(600px,calc(100svh-150px))] max-lg:w-auto flex-col overflow-hidden rounded-[24px] border border-white/10 bg-ink-950/92 shadow-[0_30px_90px_-20px_rgb(0_0_0/0.9)] backdrop-blur-2xl"
           role="dialog"
           aria-label="Ask Skipper"
         >
@@ -598,7 +606,7 @@ function Assistant({ onTour }: { onTour: () => void }) {
 
       <button
         onClick={() => setOpen((o) => !o)}
-        className="group fixed right-4 bottom-4 z-[70] grid size-[60px] place-items-center rounded-[20px] border border-brand-400/30 bg-ink-950/85 shadow-[0_16px_40px_-12px_rgb(27_225_255/0.45)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-brand-400/70"
+        className="group fixed right-4 bottom-4 z-[70] grid size-[60px] place-items-center rounded-[20px] max-lg:hidden border border-brand-400/30 bg-ink-950/85 shadow-[0_16px_40px_-12px_rgb(27_225_255/0.45)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-brand-400/70"
         aria-label={open ? 'Close Skipper' : 'Ask Skipper'}
         aria-expanded={open}
       >

@@ -112,7 +112,7 @@ export function ShipComposer({ open, onClose, project }: { open: boolean; onClos
       <div className="animate-fade-in absolute inset-0 bg-black/80 backdrop-blur-md" onClick={() => phase !== 'confirming' && (phase === 'done' ? reset() : onClose())} />
 
       {phase === 'form' ? (
-        <div className="animate-fade-up relative flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:max-w-[1040px] sm:rounded-[24px]">
+        <div className="animate-fade-up relative flex max-h-[94svh] w-full flex-col overflow-hidden rounded-t-[24px] pb-[env(safe-area-inset-bottom)] sm:pb-0 border border-white/10 bg-ink-900 shadow-[0_40px_120px_-30px_rgb(0_0_0/1)] sm:max-w-[1040px] sm:rounded-[24px]">
           <header className="flex items-center gap-3.5 border-b border-white/[0.06] px-6 py-4">
             <PixelAvatar seed={project.slug} size={38} rounded="rounded-[11px]" />
             <div className="min-w-0 flex-1">
