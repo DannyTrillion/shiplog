@@ -37,19 +37,23 @@ function Menu({ open, children, className = 'right-0' }: { open: boolean; childr
   return <div className={`animate-fade-up absolute z-50 mt-2 w-60 overflow-hidden rounded-[16px] border border-white/10 bg-ink-850 p-1.5 shadow-2xl ${className}`}>{children}</div>
 }
 
-export function NetworkSwitch({ up }: { up?: boolean }) {
+export function NetworkSwitch({ up, compact }: { up?: boolean; compact?: boolean }) {
   const { net, setNetwork } = useApp()
   const [open, setOpen] = useState(false)
   const ref = useOutside(open, () => setOpen(false))
-  const ids: NetworkId[] = import.meta.env.DEV ? ['mainnet', 'testnet', 'local'] : ['mainnet', 'testnet']
+  const ids: NetworkId[] = ['mainnet', 'testnet', 'local']
   const dot = net.id === 'mainnet' ? 'bg-emerald-400' : net.id === 'testnet' ? 'bg-sky-400' : 'bg-violet-400'
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="btn-ghost h-10 w-full justify-between px-3 text-xs">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label={`Network: ${net.label}. Switch network`}
+        className={`btn-ghost h-10 text-xs ${compact ? 'gap-1.5 px-2.5 sm:gap-2 sm:px-3' : 'w-full justify-between px-3'}`}
+      >
         <span className="flex items-center gap-2">
           <span className={`size-2 rounded-[2px] ${dot}`} />
-          {net.label}
-          <span className="font-mono text-[10px] text-ink-400">{net.chainId}</span>
+          <span className={compact ? 'hidden sm:inline' : ''}>{net.label}</span>
+          <span className={`font-mono text-[10px] text-ink-400 ${compact ? 'hidden xl:inline' : ''}`}>{net.chainId}</span>
         </span>
         <ChevronDown className="size-3.5 text-ink-400" />
       </button>
@@ -65,7 +69,10 @@ export function NetworkSwitch({ up }: { up?: boolean }) {
           >
             <span>
               {NETWORKS[id].label}
-              <span className="block font-mono text-[10.5px] text-ink-400">{NETWORKS[id].chainId}</span>
+              <span className="block font-mono text-[10.5px] text-ink-400">
+                {NETWORKS[id].chainId}
+                {id === 'local' && ' · needs gnodev running'}
+              </span>
             </span>
             {net.id === id && <CheckCircle2 className="size-4 text-brand-400" />}
           </button>
@@ -137,6 +144,7 @@ export function LandingNav() {
           <a href={href.new()} className="btn-ghost hidden h-10 md:inline-flex">
             Launch
           </a>
+          <NetworkSwitch compact />
           <WalletButton />
         </div>
       </nav>
@@ -228,7 +236,6 @@ function Sidebar({ route }: { route: Route }) {
         <a href={`${href.home()}`} className="flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-sm text-ink-400 hover:text-ink-100">
           How it works
         </a>
-        <NetworkSwitch up />
       </div>
     </aside>
   )
@@ -277,9 +284,7 @@ export function AppFrame({ route, children }: { route: Route; children: ReactNod
               <SearchBar />
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <div className="hidden sm:block lg:hidden">
-                <NetworkSwitch />
-              </div>
+              <NetworkSwitch compact />
               <WalletButton />
             </div>
           </div>
