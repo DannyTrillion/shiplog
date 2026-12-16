@@ -19,7 +19,9 @@ function Hero({ stats }: { stats?: Stats }) {
     <section data-stop="hero" className="pointer-events-none relative flex min-h-[max(760px,100svh)] flex-col">
 
       <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pt-32 pb-10 sm:px-6">
-        <div className="max-w-3xl">
+        <div className="relative isolate max-w-3xl">
+          {/* A soft dark glow behind the copy, so it reads over the lit town. */}
+          <div className="absolute -inset-x-24 -inset-y-16 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.78),rgb(0_0_0/0.5)_60%,transparent)] blur-2xl max-sm:-inset-x-8" />
           <a href={href.feed()} className="animate-fade-up pointer-events-auto inline-flex items-center gap-2 rounded-[12px] border border-brand-400/25 bg-ink-950/60 py-1.5 pr-3 pl-2 font-mono text-[11px] tracking-[0.12em] text-brand-200 uppercase backdrop-blur">
             <span className="relative flex size-2">
               <span className="absolute inset-0 animate-ping rounded-[2px] bg-brand-400/70" />
@@ -32,7 +34,7 @@ function Hero({ stats }: { stats?: Stats }) {
             <br />
             <span className="hl">Proven on-chain.</span>
           </h1>
-          <p className="animate-fade-up mt-6 max-w-lg text-[17px] leading-relaxed text-ink-200" style={{ animationDelay: '120ms' }}>
+          <p className="animate-fade-up mt-6 max-w-lg text-[17px] leading-relaxed text-ink-100 [text-shadow:0_1px_2px_rgb(0_0_0/0.9),0_2px_18px_rgb(0_0_0/0.9)]" style={{ animationDelay: '120ms' }}>
             Shiplog is the changelog for everything built on Gno.land. Every release is a transaction: timestamped, signed and permanent. Build a streak, share a
             roadmap, get tipped in GNOT.
           </p>

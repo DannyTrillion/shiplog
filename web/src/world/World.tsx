@@ -45,7 +45,7 @@ const DEMO = ['harbor-dex', 'quill', 'beacon', 'tidal']
 
 type Pose = { pos: V3; look: V3; shift: number }
 export const STOPS: Record<string, Pose> = {
-  hero: { pos: [10, 27, 70], look: [-8, 5, -14], shift: 0.2 },
+  hero: { pos: [10, 27, 70], look: [-8, 5, -14], shift: 0.27 },
   ship: { pos: [-24, 12, 30], look: [-46, 6, -3], shift: 0.24 },
   streaks: { pos: [6, 31, 4], look: [-13, 13, -33], shift: 0.24 },
   backing: { pos: [58, 16, 24], look: [33, 6, -9], shift: 0.24 },
