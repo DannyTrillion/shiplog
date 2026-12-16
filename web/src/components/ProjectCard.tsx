@@ -16,8 +16,8 @@ export function ProjectCard({ p, rank }: { p: Project; rank?: number }) {
   const st = status(p)
   const kind = p.latest ? KIND_STYLE[p.latest.kind] : undefined
   return (
-    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col overflow-hidden p-2">
-      <PixelCover seed={p.slug} className="aspect-[4/3] rounded-[12px]">
+    <a href={href.project(p.slug)} className="card card-hover group animate-fade-up flex flex-col overflow-hidden rounded-[18px] bg-ink-850/80 p-2 backdrop-blur hover:shadow-[0_24px_60px_-30px_rgb(27_225_255/0.45)]">
+      <PixelCover seed={p.slug} className="aspect-[4/3] rounded-[13px]">
         <span className={`pill absolute top-2.5 left-2.5 bg-ink-950/80 backdrop-blur ${st.live ? 'text-ink-100' : 'text-ink-300'}`}>
           <span className={`size-1.5 rounded-[1px] ${st.live ? 'bg-brand-400' : 'bg-ink-400'}`} />
           {st.label}
@@ -70,7 +70,7 @@ export function ProjectCard({ p, rank }: { p: Project; rank?: number }) {
 
 export function ProjectSkeleton() {
   return (
-    <div className="card p-2">
+    <div className="card rounded-[18px] p-2">
       <div className="aspect-[4/3] animate-pulse rounded-[12px] bg-white/[0.04]" />
       <div className="space-y-2 px-2 pt-3 pb-2">
         <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.06]" />

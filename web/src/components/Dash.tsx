@@ -1,0 +1,140 @@
+import type { ReactNode } from 'react'
+import { useApi } from '../lib/app'
+import { compact, gnot } from '../lib/format'
+import type { Stats } from '../lib/types'
+import { LiveDot } from './Decor'
+
+// Backdrop: a faint cyan glow and blueprint grid behind every app page.
+export function Backdrop() {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
+      <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(55%_100%_at_60%_0%,rgb(27_225_255/0.10),transparent_70%)]" />
+      <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_55%)] [background-image:linear-gradient(rgb(255_255_255/0.028)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.028)_1px,transparent_1px)] [background-size:64px_64px]" />
+    </div>
+  )
+}
+
+// Glow: the lit corner used inside page heads and hero panels.
+export function Glow({ className = '' }: { className?: string }) {
+  return (
+    <>
+      <div className={`pointer-events-none absolute -top-40 -right-20 h-[420px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(27_225_255/0.13),transparent)] ${className}`} />
+      <div className="dots pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_90%_at_85%_0%,black,transparent)]" />
+    </>
+  )
+}
+
+export function PageHead({
+  icon,
+  eyebrow,
+  title,
+  accent,
+  sub,
+  right,
+  children,
+}: {
+  icon: ReactNode
+  eyebrow: string
+  title: string
+  accent?: string
+  sub?: ReactNode
+  right?: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <section className="stage animate-fade-up p-6 sm:p-8 lg:p-10">
+      <Glow />
+      <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-brand-400/10 text-brand-400 ring-1 ring-brand-400/25 [&_svg]:size-5">{icon}</span>
+            <span className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] text-ink-300 uppercase">
+              <LiveDot /> {eyebrow}
+            </span>
+          </div>
+          <h1 className="display mt-6 text-[clamp(2.4rem,5vw,3.7rem)]">
+            {title} {accent && <span className="hl">{accent}</span>}
+          </h1>
+          {sub && <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-ink-300">{sub}</p>}
+        </div>
+        {right}
+      </div>
+      {children && <div className="relative">{children}</div>}
+    </section>
+  )
+}
+
+export function Metric({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: boolean }) {
+  return (
+    <div className={`min-w-0 rounded-[14px] border px-4 py-3.5 ${accent ? 'border-brand-400/25 bg-brand-400/[0.06]' : 'border-white/[0.06] bg-ink-950/60'}`}>
+      <div className="font-mono text-[10px] tracking-[0.18em] text-ink-400 uppercase">{label}</div>
+      <div className={`display-sm mt-2 truncate text-[26px] leading-none tabular-nums ${accent ? 'text-brand-400' : 'text-ink-100'}`}>{value}</div>
+      {sub && <div className="mt-1.5 truncate text-[12px] text-ink-400">{sub}</div>}
+    </div>
+  )
+}
+
+export function useStats() {
+  return useApi<Stats>('stats').data
+}
+
+// NetworkMetrics: the four headline numbers, read live from the realm.
+export function NetworkMetrics({ className = '' }: { className?: string }) {
+  const s = useStats()
+  const v = (n?: number) => (n === undefined ? '—' : compact(n))
+  return (
+    <div className={`grid grid-cols-2 gap-2.5 md:grid-cols-4 ${className}`}>
+      <Metric label="Projects" value={v(s?.projects)} sub="registered on-chain" />
+      <Metric label="Releases" value={v(s?.releases)} sub={s ? `${s.releasesThisWeek} this week` : ' '} />
+      <Metric label="Builders" value={v(s?.builders)} sub="shipping in public" />
+      <Metric label="GNOT tipped" value={s ? gnot(s.tips) : '—'} sub="sent straight to builders" accent />
+    </div>
+  )
+}
+
+export function PanelHead({ icon, title, sub, right }: { icon: ReactNode; title: string; sub?: string; right?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-brand-400/10 text-brand-400 ring-1 ring-brand-400/20 [&_svg]:size-4">{icon}</span>
+        <div>
+          <div className="display-sm text-[15px] leading-tight">{title}</div>
+          {sub && <div className="mt-0.5 text-[12.5px] leading-snug text-ink-400">{sub}</div>}
+        </div>
+      </div>
+      {right}
+    </div>
+  )
+}
+
+export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange(v: T): void; options: { id: T; label: ReactNode }[] }) {
+  return (
+    <div className="flex shrink-0 rounded-[12px] border border-white/[0.07] bg-ink-950/70 p-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          onClick={() => onChange(o.id)}
+          className={`inline-flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-[13px] font-semibold transition [&_svg]:size-4 ${
+            value === o.id ? 'bg-white/[0.09] text-ink-100 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/10' : 'text-ink-400 hover:text-ink-100'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Chip: a pill toggle for filters.
+export function Chip({ on, onClick, children }: { on: boolean; onClick(): void; children: ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-[12.5px] font-semibold transition ${
+        on ? 'border-brand-400/45 bg-brand-400/10 text-brand-200 shadow-[0_0_24px_-10px_rgb(27_225_255/0.6)]' : 'border-white/[0.08] bg-ink-950/50 text-ink-300 hover:border-white/20 hover:text-ink-100'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}

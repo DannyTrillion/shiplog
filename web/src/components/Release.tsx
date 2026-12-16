@@ -80,7 +80,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
   const [expanded, setExpanded] = useState(!!full)
   const long = r.notes.length > 280 || r.notes.split('\n').length > 6
   return (
-    <article className="card card-hover animate-fade-up overflow-hidden">
+    <article className="card card-hover animate-fade-up overflow-hidden rounded-[18px] bg-ink-850/85 backdrop-blur hover:shadow-[0_24px_60px_-34px_rgb(27_225_255/0.4)]">
       <div className="p-5">
         <div className="flex items-start gap-3">
           {showProject && <Avatar seed={r.slug} label={r.projectName} size={44} />}
@@ -140,7 +140,7 @@ export function ReleaseCard({ r, showProject, owner, full }: { r: Release; showP
 
 export function ReleaseSkeleton() {
   return (
-    <div className="card p-5">
+    <div className="card rounded-[18px] p-5">
       <div className="flex gap-3">
         <div className="size-10 animate-pulse rounded-[12px] bg-white/[0.05]" />
         <div className="flex-1 space-y-2">

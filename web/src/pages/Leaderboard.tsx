@@ -1,83 +1,210 @@
-import { Coins, Flame, Heart, Rocket, Trophy } from 'lucide-react'
+import { Coins, Crown, Flame, Heart, Rocket, Trophy, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { PageHead } from '../components/Dash'
+import { PixelAvatar } from '../components/Pixel'
 import { Page } from '../components/Shell'
-import { Avatar, CategoryBadge, ErrorBox } from '../components/ui'
+import { CategoryBadge, Empty, ErrorBox } from '../components/ui'
 import { useApi } from '../lib/app'
 import { ago, gnot } from '../lib/format'
 import { href } from '../lib/router'
 import type { Page as PageOf, Project } from '../lib/types'
 
-const BOARDS = [
-  { id: 'streak', label: 'Streaks', icon: Flame, metric: (p: Project) => `${p.streak}w`, sub: (p: Project) => `best ${p.bestStreak}w` },
-  { id: 'loved', label: 'Most loved', icon: Heart, metric: (p: Project) => `${p.reactions}`, sub: () => 'reactions' },
-  { id: 'supported', label: 'Most tipped', icon: Coins, metric: (p: Project) => gnot(p.tips), sub: () => 'GNOT' },
-  { id: 'releases', label: 'Most releases', icon: Rocket, metric: (p: Project) => `${p.releases}`, sub: () => 'releases' },
-] as const
+interface Board {
+  id: 'streak' | 'loved' | 'supported' | 'releases'
+  label: string
+  icon: LucideIcon
+  desc: string
+  unit: string
+  value(p: Project): number
+  fmt(v: number): string
+  rule: string
+}
 
-const MEDAL = ['🥇', '🥈', '🥉']
+const BOARDS: Board[] = [
+  {
+    id: 'streak',
+    label: 'Streaks',
+    icon: Flame,
+    desc: 'Weeks in a row with a release',
+    unit: 'week streak',
+    value: (p) => p.streak,
+    fmt: (v) => `${v}w`,
+    rule: 'A week runs Monday to Sunday, UTC. Ship at least once in a week to keep the streak alive; miss a whole week and it resets.',
+  },
+  {
+    id: 'loved',
+    label: 'Most loved',
+    icon: Heart,
+    desc: 'Reactions across all releases',
+    unit: 'reactions',
+    value: (p) => p.reactions,
+    fmt: (v) => `${v}`,
+    rule: 'Every 🚀 🔥 👏 ❤️ 👀 on any of a project’s releases counts once. Reactions toggle, so the count is always current.',
+  },
+  {
+    id: 'supported',
+    label: 'Most tipped',
+    icon: Coins,
+    desc: 'GNOT sent to the builder',
+    unit: 'GNOT tipped',
+    value: (p) => p.tips,
+    fmt: (v) => gnot(v),
+    rule: 'Tips go straight to the project owner in the same transaction. Shiplog keeps nothing; this is the running total.',
+  },
+  {
+    id: 'releases',
+    label: 'Most releases',
+    icon: Rocket,
+    desc: 'Releases recorded on-chain',
+    unit: 'releases',
+    value: (p) => p.releases,
+    fmt: (v) => `${v}`,
+    rule: 'Every release is a transaction, timestamped and signed. Releases can’t be edited or deleted, so this number only grows.',
+  },
+]
+
+const PLACE = [
+  { ring: 'ring-brand-400/60', text: 'text-brand-400', badge: 'bg-brand-400 text-ink-950', glow: 'bg-brand-400/25' },
+  { ring: 'ring-ink-200/40', text: 'text-ink-100', badge: 'bg-ink-200 text-ink-950', glow: 'bg-white/10' },
+  { ring: 'ring-amber-300/40', text: 'text-ink-100', badge: 'bg-amber-300 text-ink-950', glow: 'bg-amber-300/10' },
+]
+
+function Podium({ items, b }: { items: Project[]; b: Board }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-3 md:items-end">
+      {items.map((p, i) => {
+        const s = PLACE[i]
+        const first = i === 0
+        return (
+          <a
+            key={p.slug}
+            href={href.project(p.slug)}
+            className={`stage group animate-fade-up flex flex-col items-center px-6 text-center transition duration-300 hover:-translate-y-1 ${
+              first ? 'border-brand-400/35 py-10 shadow-[0_0_100px_-35px_rgb(27_225_255/0.7)] md:order-2' : `py-8 ${i === 1 ? 'md:order-1' : 'md:order-3'}`
+            }`}
+            style={{ animationDelay: `${i * 80}ms` }}
+          >
+            <div className={`pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full blur-3xl ${s.glow}`} />
+            <span className={`absolute top-4 left-4 rounded-[8px] px-2 py-1 font-mono text-[11px] font-bold ${s.badge}`}>#{i + 1}</span>
+            {first && <Crown className="absolute top-4 right-4 size-5 text-brand-400" />}
+            <div className={`relative rounded-[22px] p-1.5 ring-2 ${s.ring}`}>
+              <PixelAvatar seed={p.slug} size={first ? 96 : 76} rounded="rounded-[17px]" />
+            </div>
+            <div className="display-sm relative mt-5 max-w-full truncate text-[19px] group-hover:text-brand-300">{p.name}</div>
+            <div className="relative mt-2">
+              <CategoryBadge category={p.category} />
+            </div>
+            <div className={`display relative mt-6 tabular-nums ${first ? 'text-[52px]' : 'text-[42px]'} ${s.text}`} style={{ textTransform: 'none' }}>{b.fmt(b.value(p))}</div>
+            <div className="relative mt-2 font-mono text-[10.5px] tracking-[0.18em] text-ink-400 uppercase">{b.unit}</div>
+            <div className="relative mt-5 w-full border-t border-white/[0.06] pt-4 font-mono text-[11.5px] text-ink-400">
+              {p.latest ? `${p.latest.version} · shipped ${ago(p.lastShipped)}` : 'Nothing shipped yet'}
+            </div>
+          </a>
+        )
+      })}
+    </div>
+  )
+}
+
+const ROW = 'grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 px-5 sm:grid-cols-[2.5rem_minmax(0,1fr)_180px_96px]'
 
 export function Leaderboard() {
-  const [board, setBoard] = useState<(typeof BOARDS)[number]['id']>('streak')
+  const [board, setBoard] = useState<Board['id']>('streak')
   const b = BOARDS.find((x) => x.id === board)!
   // "loved" sorts client-side from trending data; the realm sorts the rest.
   const res = useApi<PageOf<Project>>('projects', { sort: board === 'loved' ? 'trending' : board, limit: 50 })
   let items = res.data?.items ?? []
   if (board === 'loved') items = [...items].sort((x, y) => y.reactions - x.reactions)
   items = items.slice(0, 25)
+  const lead = Math.max(1, items[0] ? b.value(items[0]) : 1)
+  const rest = items.slice(3)
 
   return (
     <Page>
-      <div className="mx-auto max-w-4xl">
-        <div className="text-center">
-          <div className="mx-auto grid size-14 place-items-center rounded-[12px] bg-gradient-to-br from-brand-400/25 to-orange-500/10 text-brand-300">
-            <Trophy className="size-7" />
+      <div className="space-y-6">
+        <PageHead icon={<Trophy />} eyebrow="Rankings · live from the realm" title="Leader" accent="board" sub="The builders who ship most often, and the projects people back. Every number here is computed by the realm from on-chain activity, not from a database someone can edit.">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            {BOARDS.map((x) => {
+              const on = x.id === board
+              return (
+                <button
+                  key={x.id}
+                  onClick={() => setBoard(x.id)}
+                  className={`flex items-start gap-3 rounded-[16px] border p-4 text-left transition ${
+                    on ? 'border-brand-400/45 bg-brand-400/[0.08] shadow-[0_0_40px_-16px_rgb(27_225_255/0.6)]' : 'border-white/[0.07] bg-ink-950/50 hover:border-white/20'
+                  }`}
+                >
+                  <span className={`grid size-9 shrink-0 place-items-center rounded-[11px] ${on ? 'bg-brand-400 text-ink-950' : 'bg-white/[0.05] text-ink-300'}`}>
+                    <x.icon className="size-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className={`display-sm block text-[14.5px] ${on ? 'text-ink-100' : 'text-ink-200'}`}>{x.label}</span>
+                    <span className="mt-0.5 block text-[12px] leading-snug text-ink-400">{x.desc}</span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
-          <h1 className="display mt-4 text-[clamp(2rem,4vw,2.9rem)]">Leaderboard</h1>
-          <p className="mt-2 text-ink-400">The builders who ship most often, and the projects people love.</p>
-        </div>
+        </PageHead>
 
-        <div className="mx-auto mt-8 flex w-fit flex-wrap justify-center gap-1 rounded-[12px] border border-white/[0.07] bg-ink-900 p-1">
-          {BOARDS.map((x) => (
-            <button
-              key={x.id}
-              onClick={() => setBoard(x.id)}
-              className={`inline-flex items-center gap-1.5 rounded-[12px] px-4 py-2 text-sm font-semibold transition ${board === x.id ? 'bg-white/10 text-ink-100' : 'text-ink-400 hover:text-ink-100'}`}
-            >
-              <x.icon className="size-4" /> {x.label}
-            </button>
-          ))}
-        </div>
+        {res.error && <ErrorBox message={res.error} />}
 
-        {res.error && <div className="mt-6"><ErrorBox message={res.error} /></div>}
-        <div className="card mt-8 divide-y divide-white/[0.05] overflow-hidden">
-          {items.map((p, i) => (
-            <a key={p.slug} href={href.project(p.slug)} className="animate-fade-up flex items-center gap-4 px-5 py-4 transition hover:bg-white/[0.03]" style={{ animationDelay: `${i * 25}ms` }}>
-              <div className="w-8 text-center font-mono text-sm text-ink-400">{MEDAL[i] ? <span className="text-xl">{MEDAL[i]}</span> : i + 1}</div>
-              <Avatar seed={p.slug} label={p.name} size={40} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-semibold text-ink-100">{p.name}</span>
-                  <CategoryBadge category={p.category} />
-                </div>
-                <div className="mt-0.5 truncate text-xs text-ink-400">
-                  {p.latest ? `${p.latest.version} · ${ago(p.lastShipped)}` : 'Nothing shipped yet'}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className={`text-lg font-bold tabular-nums ${i < 3 ? 'text-gradient' : 'text-ink-100'}`}>{b.metric(p)}</div>
-                <div className="text-[11px] tracking-wider text-ink-400 uppercase">{b.sub(p)}</div>
-              </div>
-            </a>
-          ))}
-          {!res.data &&
-            res.loading &&
-            Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="flex items-center gap-4 px-5 py-4">
-                <div className="h-10 flex-1 animate-pulse rounded-[8px] bg-white/[0.04]" />
-              </div>
+        {!res.data && res.loading && (
+          <div className="grid gap-4 md:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="stage h-[340px] animate-pulse" />
             ))}
-          {res.data && items.length === 0 && <div className="px-5 py-12 text-center text-sm text-ink-400">No projects yet.</div>}
-        </div>
+          </div>
+        )}
+        {res.data && items.length === 0 && <Empty title="No projects yet" body="Register a project and it shows up here." action={<a href={href.new()} className="btn-primary">Launch yours</a>} />}
+        {items.length > 0 && <Podium key={board} items={items.slice(0, 3)} b={b} />}
+
+        {rest.length > 0 && (
+          <section className="stage">
+            <div className={`${ROW} border-b border-white/[0.06] py-3 font-mono text-[10px] tracking-[0.18em] text-ink-400 uppercase`}>
+              <span>Rank</span>
+              <span>Project</span>
+              <span className="hidden sm:block">vs. leader</span>
+              <span className="text-right">{b.unit}</span>
+            </div>
+            <div className="divide-y divide-white/[0.05]">
+              {rest.map((p, j) => {
+                const v = b.value(p)
+                return (
+                  <a key={p.slug} href={href.project(p.slug)} className={`${ROW} animate-fade-up py-3.5 transition hover:bg-white/[0.03]`} style={{ animationDelay: `${j * 25}ms` }}>
+                    <span className="font-mono text-sm text-ink-400">{String(j + 4).padStart(2, '0')}</span>
+                    <span className="flex min-w-0 items-center gap-3.5">
+                      <PixelAvatar seed={p.slug} size={40} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate font-semibold text-ink-100">{p.name}</span>
+                          <span className="hidden sm:inline">
+                            <CategoryBadge category={p.category} />
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block truncate font-mono text-[11.5px] text-ink-400">{p.latest ? `${p.latest.version} · ${ago(p.lastShipped)}` : 'Nothing shipped yet'}</span>
+                      </span>
+                    </span>
+                    <span className="hidden h-1.5 overflow-hidden rounded-full bg-white/[0.06] sm:block">
+                      <span className="block h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-400" style={{ width: `${Math.max(3, (v / lead) * 100)}%` }} />
+                    </span>
+                    <span className="display-sm text-right text-[18px] tabular-nums">{b.fmt(v)}</span>
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {items.length > 0 && (
+          <div className="flex items-start gap-3 rounded-[16px] border border-white/[0.06] bg-ink-950/50 px-5 py-4 text-[13.5px] leading-relaxed text-ink-300">
+            <b.icon className="mt-0.5 size-4 shrink-0 text-brand-400" />
+            <span>
+              <span className="font-semibold text-ink-100">How {b.label.toLowerCase()} are ranked. </span>
+              {b.rule}
+            </span>
+          </div>
+        )}
       </div>
     </Page>
   )

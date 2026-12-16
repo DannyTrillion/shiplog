@@ -7,6 +7,7 @@ import { go, href, type Route } from '../lib/router'
 import type { Page as PageOf, Release } from '../lib/types'
 import { LiveDot } from './Decor'
 import { LogoMark, PixelAvatar } from './Pixel'
+import { Backdrop } from './Dash'
 import { Spinner } from './ui'
 
 export function Logo({ sub }: { sub?: boolean }) {
@@ -195,7 +196,7 @@ function Sidebar({ route }: { route: Route }) {
   const { address } = useApp()
   const items = [...NAV]
   return (
-    <aside className="dots fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-white/[0.06] bg-ink-950 lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-white/[0.06] bg-ink-950/85 backdrop-blur-xl lg:flex">
       <div className="px-5 pt-5 pb-6">
         <Logo sub />
       </div>
@@ -203,8 +204,8 @@ function Sidebar({ route }: { route: Route }) {
         {items.map((n) => {
           const on = n.match.includes(route.name)
           return (
-            <a key={n.to} href={n.to} className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${on ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
-              <span className={`grid size-8 place-items-center rounded-[12px] ${on ? 'bg-brand-400 text-ink-950' : 'text-ink-300'}`}>
+            <a key={n.to} href={n.to} className={`flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14.5px] font-medium transition ${on ? 'bg-white/[0.06] text-ink-100 ring-1 ring-white/[0.08]' : 'text-ink-300 hover:bg-white/[0.03] hover:text-ink-100'}`}>
+              <span className={`grid size-8 place-items-center rounded-[12px] ${on ? 'bg-brand-400 text-ink-950 shadow-[0_0_18px_-4px_rgb(27_225_255/0.7)]' : 'text-ink-300'}`}>
                 <n.icon className="size-[17px]" />
               </span>
               {n.label}
@@ -273,8 +274,9 @@ function SearchBar() {
 export function AppFrame({ route, children }: { route: Route; children: ReactNode }) {
   return (
     <div className="min-h-screen">
+      <Backdrop />
       <Sidebar route={route} />
-      <div className="lg:pl-[264px]">
+      <div className="relative z-10 lg:pl-[264px]">
         <header className="sticky top-0 z-20 border-b border-white/[0.05] bg-ink-950/80 backdrop-blur-xl">
           <div className="flex h-[68px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <div className="lg:hidden">
