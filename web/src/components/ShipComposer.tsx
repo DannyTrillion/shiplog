@@ -16,7 +16,7 @@ import { KindBadge, Spinner } from './ui'
 const SEMVER = /^(v?)(\d+)\.(\d+)\.(\d+)(.*)$/
 
 // bumps suggests the next patch, minor and major versions.
-function bumps(v: string | undefined): { id: string; label: string; v: string }[] {
+export function bumps(v: string | undefined): { id: string; label: string; v: string }[] {
   const m = v ? SEMVER.exec(v) : null
   if (!m) return [{ id: 'first', label: 'First release', v: 'v0.1.0' }, { id: 'one', label: 'Stable', v: 'v1.0.0' }]
   const [, p, a, b, c] = m
@@ -27,7 +27,7 @@ function bumps(v: string | undefined): { id: string; label: string; v: string }[
   ]
 }
 
-const TEMPLATE = '### What’s new\n- \n\n### Fixes\n- \n'
+export const TEMPLATE = '### What’s new\n- \n\n### Fixes\n- \n'
 
 function Section({ n, title, aside, children }: { n: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (

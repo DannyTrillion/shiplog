@@ -1,14 +1,14 @@
-import { ArrowRight, BadgeCheck, CalendarDays, Code2, Coins, Eye, Flame, PenLine, Radio, Rocket, ShieldCheck, Sparkles, Trophy, Wallet } from 'lucide-react'
-import { Suspense, lazy, useMemo, useState } from 'react'
-import { NextChip, SectionHead, Segments, Ticker } from '../components/Decor'
+import { ArrowRight, BadgeCheck, CalendarDays, Code2, Coins, Flame, Radio, Rocket, ShieldCheck, Sparkles, Trophy, Wallet } from 'lucide-react'
+import { Suspense, lazy, useMemo } from 'react'
+import { LiveDot, NextChip, SectionHead, Segments, Ticker } from '../components/Decor'
 import { Heatmap } from '../components/Heatmap'
 import { PixelAvatar, PixelCover } from '../components/Pixel'
 import { ReactionBar } from '../components/Release'
 import { Footer, LandingNav } from '../components/Shell'
-import { KindBadge } from '../components/ui'
+import { ShipConsole } from '../components/ShipConsole'
+import { useChainHead } from '../lib/chain'
 import { useApi, useApp } from '../lib/app'
-import { KIND_STYLE, ago, compact, gnot, short } from '../lib/format'
-import { Markdown } from '../lib/markdown'
+import { ago, compact, gnot, short } from '../lib/format'
 import { href } from '../lib/router'
 import type { Meta, Page as PageOf, Project, Release, Stats } from '../lib/types'
 
@@ -67,25 +67,42 @@ function Hero({ stats }: { stats?: Stats }) {
 
       <div className="pointer-events-none relative mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="pointer-events-auto grid grid-cols-4 gap-px overflow-hidden rounded-[12px] border border-white/[0.08] bg-white/[0.06] backdrop-blur">
-            {[
-              [stats ? compact(stats.projects) : '—', 'Projects'],
-              [stats ? compact(stats.releases) : '—', 'Releases'],
-              [stats ? compact(stats.builders) : '—', 'Builders'],
-              [stats ? gnot(stats.tips) : '—', 'GNOT tipped'],
-            ].map(([v, l]) => (
-              <div key={l} className="bg-ink-950/75 px-4 py-3">
-                <div className="display-sm text-2xl tabular-nums">{v}</div>
-                <div className="mt-0.5 font-mono text-[9.5px] tracking-[0.16em] text-ink-400 uppercase">{l}</div>
-              </div>
-            ))}
-          </div>
+          <HeroStats stats={stats} />
           <div className="pointer-events-auto">
             <NextChip n="01" kicker="Ship" title="Every release, on the record" to="#ship" icon={<Rocket className="size-5" />} />
           </div>
         </div>
       </div>
     </section>
+  )
+}
+
+// The hero's instrument strip: network totals plus the live chain head.
+function HeroStats({ stats }: { stats?: Stats }) {
+  const { net } = useApp()
+  const head = useChainHead(net)
+  return (
+    <div className="pointer-events-auto relative grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-white/[0.09] bg-white/[0.07] backdrop-blur sm:grid-cols-5">
+      <div className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-brand-400/60 to-transparent" />
+      {[
+        [stats ? compact(stats.projects) : '—', 'Projects'],
+        [stats ? compact(stats.releases) : '—', 'Releases'],
+        [stats ? compact(stats.builders) : '—', 'Builders'],
+        [stats ? gnot(stats.tips) : '—', 'GNOT tipped'],
+      ].map(([v, l]) => (
+        <div key={l} className="bg-ink-950/80 px-4 py-3">
+          <div className="display-sm text-2xl tabular-nums">{v}</div>
+          <div className="mt-0.5 font-mono text-[9.5px] tracking-[0.16em] text-ink-400 uppercase">{l}</div>
+        </div>
+      ))}
+      <div className="col-span-2 bg-ink-950/80 px-4 py-3 sm:col-span-1">
+        <div className="flex items-center gap-2">
+          <LiveDot />
+          <span className="font-mono text-[15px] text-brand-200 tabular-nums">{head ? `#${head.height.toLocaleString('en-US')}` : '…'}</span>
+        </div>
+        <div className="mt-1.5 font-mono text-[9.5px] tracking-[0.16em] text-ink-400 uppercase">{net.chainId} · block</div>
+      </div>
+    </div>
   )
 }
 
@@ -111,89 +128,6 @@ function Tile({ k, v }: { k: string; v: string }) {
     <div className="min-w-0 rounded-[12px] border border-white/[0.06] bg-ink-950/60 px-3.5 py-3">
       <div className="font-mono text-[10px] tracking-[0.16em] text-ink-400 uppercase">{k}</div>
       <div className="mt-1 truncate font-mono text-[12.5px] text-ink-100">{v}</div>
-    </div>
-  )
-}
-
-// 01 — A live release composer. Typing updates the preview; shipping is one transaction.
-function Composer() {
-  const [version, setVersion] = useState('v1.4.0')
-  const [kind, setKind] = useState('feature')
-  const [title, setTitle] = useState('Limit orders are here')
-  const [notes, setNotes] = useState('- Place **limit orders** on any pair\n- Orders match on-chain, every block\n- Fixed rounding on tiny fills')
-  const { net } = useApp()
-  return (
-    <div className="stage grid gap-2.5 p-2.5 lg:grid-cols-[1fr_1.05fr]">
-      <div className="well">
-        <WellHead icon={<PenLine />} title="Compose a release" sub="Edit anything. The preview updates as you type." />
-        <div className="mt-8 grid grid-cols-[130px_1fr] gap-3">
-          <label>
-            <span className="label">Version</span>
-            <input className="input font-mono" value={version} onChange={(e) => setVersion(e.target.value)} maxLength={24} />
-          </label>
-          <label>
-            <span className="label">Title</span>
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
-          </label>
-        </div>
-        <div className="mt-5">
-          <span className="label">Type</span>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(KIND_STYLE).map(([id, k]) => (
-              <button
-                key={id}
-                onClick={() => setKind(id)}
-                className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition ${kind === id ? 'border-brand-400/60 bg-brand-400/12 text-brand-200' : 'border-white/10 text-ink-300 hover:border-white/25 hover:text-ink-100'}`}
-              >
-                {k.emoji} {k.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <label className="mt-5 block">
-          <span className="label">Notes · markdown</span>
-          <textarea className="input min-h-[140px] font-mono text-[13px] leading-relaxed" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </label>
-        <div className="mt-7 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
-          <span className="font-mono text-[11.5px] text-ink-400">≈ 0.05 GNOT in gas</span>
-          <a href={href.new()} className="btn-primary">
-            Ship for real <ArrowRight className="size-4" />
-          </a>
-        </div>
-      </div>
-      <div className="well flex flex-col">
-        <WellHead icon={<Eye />} title="On-chain preview" sub="What everyone sees once it's signed." />
-        <div className="card mt-8 bg-ink-950/70 p-6">
-          <div className="flex items-start gap-3.5">
-            <PixelAvatar seed="your-project" size={46} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold">Your project</span>
-                <span className="rounded-[6px] bg-ink-900 px-1.5 py-0.5 font-mono text-xs ring-1 ring-white/10">{version || 'v?'}</span>
-                <KindBadge kind={kind} />
-                <span className="text-xs text-ink-400">· just now</span>
-              </div>
-              <div className="display-sm mt-2 text-[20px]">{title || 'Untitled release'}</div>
-            </div>
-          </div>
-          <div className="mt-4 sm:pl-[60px]">
-            <Markdown source={notes} />
-          </div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10.5px] tracking-[0.16em] text-ink-400 uppercase">Recorded with it</span>
-          {['Block height', 'Timestamp', 'Signer', 'Commit link'].map((t) => (
-            <span key={t} className="rounded-full border border-white/[0.08] bg-ink-950/60 px-2.5 py-1 text-[12px] text-ink-200">
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="mt-auto grid grid-cols-3 gap-2 pt-6">
-          <Tile k="realm" v={net.realm.replace(/^gno\.land\/r\//, '…/')} />
-          <Tile k="func" v="Ship" />
-          <Tile k="signer" v="your wallet" />
-        </div>
-      </div>
     </div>
   )
 }
@@ -460,7 +394,7 @@ export function Home() {
             <Stop stop="ship">
               <SectionHead n="01" kicker="Ship" id="ship" title="Every release," accent="on the record." body="Version, type, markdown notes and a commit link. One transaction proves who shipped what, and when. Try the composer." />
             </Stop>
-            <Composer />
+            <ShipConsole />
             <div className="mt-8">
               <NextChip n="02" kicker="Streaks" title="Ship weekly. Keep the flame." to="#streaks" icon={<Flame className="size-5" />} />
             </div>
